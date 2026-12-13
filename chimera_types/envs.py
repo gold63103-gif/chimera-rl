@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -116,10 +117,15 @@ class GymEnvAdapter:
         space = env.observation_space
         shape = getattr(space, "shape", None)
         self.discrete_index = hasattr(space, "n") and not shape
+        self.obs_bins = 3
         if self.discrete_index:
             self.n_states = int(space.n)
         else:
-            self.n_states = int(np.prod(shape)) if shape else 0
+            dims = int(np.prod(shape)) if shape else 0
+            self.obs_low = np.asarray(getattr(space, "low", np.zeros(dims)), dtype=float).ravel()
+            self.obs_high = np.asarray(getattr(space, "high", np.ones(dims)), dtype=float).ravel()
+            self.n_states = int(self.obs_bins ** dims) if dims else 0
+            self.obs_dim = int(dims)
         self.steps = 0
         self.last_obs = None
 
@@ -147,4 +153,17 @@ class GymEnvAdapter:
         if getattr(self, "discrete_index", False):
             return int(obs)
         arr = np.asarray(obs, dtype=np.float32).ravel()
-        return int(np.argmax(arr)) if arr.size > 1 else 0
+        low = getattr(self, "obs_low", None)
+        high = getattr(self, "obs_high", None)
+        if low is None or high is None:
+            return int(np.argmax(arr)) if arr.size > 1 else 0
+        index = 0
+        bins = int(getattr(self, "obs_bins", 3))
+        for i, value in enumerate(arr):
+            span = float(high[i] - low[i]) if i < len(high) else 0.0
+            if not math.isfinite(span) or span <= 0:
+                level = 0
+            else:
+                level = int(np.clip((float(value) - low[i]) / span, 0.0, 0.999999) * bins)
+            index = index * bins + level
+        return int(index)

@@ -14,7 +14,12 @@ class ContinuousPPO:
         from torch import nn
 
         self.torch = torch
-        self.obs_dim = int(getattr(env, "n_states", 0)) or 1
+        obs_dim = int(getattr(env, "obs_dim", 0) or 0)
+        if not obs_dim:
+            space = getattr(env, "observation_space", None)
+            shape = getattr(space, "shape", None) if space is not None else None
+            obs_dim = int(np.prod(shape)) if shape else int(getattr(env, "n_states", 0))
+        self.obs_dim = int(obs_dim) or 1
         self.act_dim = int(getattr(env, "n_actions", 1)) or 1
         self.low = np.asarray(getattr(env, "action_low", [-1.0] * self.act_dim), dtype=float)
         self.high = np.asarray(getattr(env, "action_high", [1.0] * self.act_dim), dtype=float)
