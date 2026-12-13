@@ -1,0 +1,216 @@
+{
+  "mode": "evolution",
+  "config": {
+    "env": "forage",
+    "envs": [],
+    "population": 2,
+    "generations": 1,
+    "budget_steps": 60,
+    "eval_episodes": 2,
+    "max_steps": 150,
+    "types": [
+      "qlearn"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 4,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "eta": 3,
+    "min_budget_steps": 0,
+    "total_budget_steps": 0,
+    "asha_rungs": 3,
+    "asha_start_factor": 0,
+    "asha_adaptive_eval": true,
+    "auto_env_spec": true,
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "population": [
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.38168629216390715,
+        "alpha": 0.3321231216671814,
+        "gamma": 0.6632171996670506
+      },
+      "rules": [
+        "no_repeat",
+        "jitter",
+        "follow_food",
+        "avoid_wall"
+      ],
+      "rule_params": {
+        "jitter": {
+          "p": 0.08127735044725395
+        }
+      }
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187
+      },
+      "rules": [
+        "no_repeat",
+        "avoid_wall"
+      ],
+      "rule_params": {}
+    }
+  ],
+  "scored_population": [
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187
+      },
+      "rules": [
+        "no_repeat",
+        "avoid_wall"
+      ],
+      "rule_params": {}
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.38168629216390715,
+        "alpha": 0.3321231216671814,
+        "gamma": 0.6632171996670506
+      },
+      "rules": [
+        "no_repeat",
+        "jitter",
+        "follow_food",
+        "avoid_wall"
+      ],
+      "rule_params": {
+        "jitter": {
+          "p": 0.08127735044725395
+        }
+      }
+    }
+  ],
+  "scores": [
+    {
+      "mean": 19.350000000000048,
+      "std": 78.98382745853752,
+      "train_steps": 60,
+      "eval_steps": 300,
+      "steps": 360,
+      "per_env": {
+        "forage": {
+          "mean": 19.350000000000048,
+          "std": 78.98382745853752,
+          "train_steps": 60,
+          "eval_steps": 300,
+          "steps": 360
+        }
+      }
+    },
+    {
+      "mean": 326.49999999999943,
+      "std": 24.6073159852915,
+      "train_steps": 60,
+      "eval_steps": 300,
+      "steps": 360,
+      "per_env": {
+        "forage": {
+          "mean": 326.49999999999943,
+          "std": 24.6073159852915,
+          "train_steps": 60,
+          "eval_steps": 300,
+          "steps": 360
+        }
+      }
+    }
+  ],
+  "best": {
+    "type": "qlearn",
+    "params": {
+      "epsilon": 0.38168629216390715,
+      "alpha": 0.3321231216671814,
+      "gamma": 0.6632171996670506
+    },
+    "rules": [
+      "no_repeat",
+      "jitter",
+      "follow_food",
+      "avoid_wall"
+    ],
+    "rule_params": {
+      "jitter": {
+        "p": 0.08127735044725395
+      }
+    }
+  },
+  "best_score": 326.49999999999943,
+  "best_budget_steps": 60,
+  "log": [
+    {
+      "gen": 1,
+      "best": 326.49999999999943,
+      "mean": 172.92499999999973,
+      "worst": 19.350000000000048,
+      "types": 1,
+      "best_type": "qlearn",
+      "genome_train_steps": 120,
+      "genome_eval_steps": 600,
+      "genome_steps": 720,
+      "spent_train_steps": 120,
+      "spent_eval_steps": 600,
+      "spent_steps": 720,
+      "budget_steps": 60,
+      "errors": 0,
+      "reused_scores": false
+    }
+  ],
+  "phase": "done",
+  "checked": {
+    "qlearn": 2
+  },
+  "spent": {
+    "train": 120,
+    "eval": 600
+  },
+  "rng_state": {
+    "bit_generator": "PCG64",
+    "state": {
+      "state": 194681348269063192609133390871329464933,
+      "inc": 194290289479364712180083596243593368443
+    },
+    "has_uint32": 0,
+    "uinteger": 0
+  },
+  "time": "2026-12-14 05:17:22"
+}

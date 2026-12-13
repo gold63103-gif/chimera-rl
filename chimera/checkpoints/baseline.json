@@ -1,0 +1,16 @@
+﻿{
+  "date": "2026-12-14",
+  "forage": {
+    "budget": 3000, "episodes": 10, "seeds": [1, 2],
+    "small": {"mean": 222.6, "std": 129.5},
+    "universal": {"mean": 85.6, "std": 40.5},
+    "large": {"mean": -43.0, "std": 4.8}
+  },
+  "cartpole": {
+    "budget": 5000, "episodes": 5, "seeds": [1, 2],
+    "large": {"mean": 316.7, "std": 259.2},
+    "universal": {"mean": 31.3, "std": 15.7}
+  },
+  "forage_hybrid_4000": {"mean": 213.9, "std": 130.2},
+  "forage_dqn_4000": {"mean": 159.4, "std": 84.6}
+}

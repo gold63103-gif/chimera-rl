@@ -1,0 +1,245 @@
+{
+  "mode": "evolution",
+  "config": {
+    "env": "forage",
+    "population": 4,
+    "generations": 2,
+    "budget_steps": 1500,
+    "eval_episodes": 5,
+    "max_steps": 150,
+    "types": [
+      "small",
+      "universal"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 2,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "eta": 3,
+    "min_budget_steps": 0,
+    "total_budget_steps": 0,
+    "asha_rungs": 3,
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "population": [
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.2231966955068363,
+        "alpha": 0.5000675044158561,
+        "gamma": 0.7025535725027349,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.5136417610553189,
+        "lr": 0.005540977507963289,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.6543565687451903,
+        "lr": 0.009491629526658715,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    }
+  ],
+  "scored_population": [
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.2231966955068363,
+        "alpha": 0.5000675044158561,
+        "gamma": 0.7025535725027349,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.5136417610553189,
+        "lr": 0.005540977507963289,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.6543565687451903,
+        "lr": 0.009491629526658715,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    }
+  ],
+  "scores": [
+    {
+      "mean": 115.22000000000034,
+      "std": 76.1945995461621,
+      "train_steps": 1500,
+      "eval_steps": 750,
+      "steps": 2250
+    },
+    {
+      "mean": 129.84000000000032,
+      "std": 114.44408241582389,
+      "train_steps": 1500,
+      "eval_steps": 750,
+      "steps": 2250
+    },
+    {
+      "mean": 101.86000000000008,
+      "std": 123.95778716966478,
+      "train_steps": 1500,
+      "eval_steps": 750,
+      "steps": 2250
+    },
+    {
+      "mean": -7.460000000000089,
+      "std": 20.803557388100668,
+      "train_steps": 1500,
+      "eval_steps": 750,
+      "steps": 2250
+    }
+  ],
+  "best": {
+    "type": "small",
+    "params": {
+      "epsilon": 0.2231966955068363,
+      "alpha": 0.5000675044158561,
+      "gamma": 0.7025535725027349,
+      "lam": 0.7
+    }
+  },
+  "best_score": 129.84000000000032,
+  "best_budget_steps": 1500,
+  "log": [
+    {
+      "gen": 1,
+      "best": 129.84000000000032,
+      "mean": 78.71500000000026,
+      "worst": -7.460000000000089,
+      "types": 2,
+      "best_type": "small",
+      "genome_train_steps": 6000,
+      "genome_eval_steps": 3000,
+      "genome_steps": 9000,
+      "spent_train_steps": 6000,
+      "spent_eval_steps": 3000,
+      "spent_steps": 9000,
+      "budget_steps": 1500,
+      "errors": 0,
+      "reused_scores": false
+    },
+    {
+      "gen": 2,
+      "best": 129.84000000000032,
+      "mean": 84.86500000000017,
+      "worst": -7.460000000000089,
+      "types": 2,
+      "best_type": "small",
+      "genome_train_steps": 6000,
+      "genome_eval_steps": 3000,
+      "genome_steps": 9000,
+      "spent_train_steps": 12000,
+      "spent_eval_steps": 6000,
+      "spent_steps": 18000,
+      "budget_steps": 1500,
+      "errors": 0,
+      "reused_scores": false
+    }
+  ],
+  "phase": "done",
+  "checked": {
+    "small": 4,
+    "universal": 4
+  },
+  "spent": {
+    "train": 12000,
+    "eval": 6000
+  },
+  "rng_state": {
+    "bit_generator": "PCG64",
+    "state": {
+      "state": 130966367162730243251109438378186170520,
+      "inc": 194290289479364712180083596243593368443
+    },
+    "has_uint32": 0,
+    "uinteger": 0
+  },
+  "time": "2026-12-14 01:27:28"
+}

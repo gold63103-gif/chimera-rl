@@ -1,0 +1,13 @@
+{
+  "env": "cartpole",
+  "types": ["universal", "large"],
+  "generations": 2,
+  "population": 4,
+  "budget_steps": 8000,
+  "eval_episodes": 10,
+  "max_steps": 500,
+  "workers": 2,
+  "seed": 1,
+  "asha": false,
+  "notes": "непрерывные наблюдения: таблица не работает, сравнение universal и large"
+}

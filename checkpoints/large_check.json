@@ -1,0 +1,188 @@
+{
+  "mode": "evolution",
+  "config": {
+    "env": "cartpole",
+    "population": 2,
+    "generations": 1,
+    "budget_steps": 5000,
+    "eval_episodes": 20,
+    "max_steps": 500,
+    "types": [
+      "large"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 4,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "eta": 3,
+    "min_budget_steps": 0,
+    "total_budget_steps": 0,
+    "asha_rungs": 3,
+    "asha_start_factor": 0,
+    "asha_adaptive_eval": true,
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "population": [
+    {
+      "type": "large",
+      "params": {
+        "lr": 0.0051670340845325425,
+        "gamma": 0.970479529681338,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "type": "large",
+      "params": {
+        "lr": 0.0015271801659243742,
+        "gamma": 0.9695814763329358,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    }
+  ],
+  "scored_population": [
+    {
+      "type": "large",
+      "params": {
+        "lr": 0.0051670340845325425,
+        "gamma": 0.970479529681338,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "type": "large",
+      "params": {
+        "lr": 0.0015271801659243742,
+        "gamma": 0.9695814763329358,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    }
+  ],
+  "scores": [
+    {
+      "mean": 193.3,
+      "std": 82.96232499406615,
+      "train_steps": 5000,
+      "eval_steps": 3866,
+      "steps": 8866
+    },
+    {
+      "mean": 105.35,
+      "std": 9.149489488202981,
+      "train_steps": 5000,
+      "eval_steps": 2107,
+      "steps": 7107
+    }
+  ],
+  "best": {
+    "type": "large",
+    "params": {
+      "lr": 0.0051670340845325425,
+      "gamma": 0.970479529681338,
+      "clip": 0.2,
+      "epochs": 4,
+      "minibatch": 64,
+      "entropy": 0.01,
+      "hidden": [
+        64,
+        64
+      ]
+    }
+  },
+  "best_score": 193.3,
+  "best_budget_steps": 5000,
+  "log": [
+    {
+      "gen": 1,
+      "best": 193.3,
+      "mean": 149.325,
+      "worst": 105.35,
+      "types": 1,
+      "best_type": "large",
+      "genome_train_steps": 10000,
+      "genome_eval_steps": 5973,
+      "genome_steps": 15973,
+      "spent_train_steps": 10000,
+      "spent_eval_steps": 5973,
+      "spent_steps": 15973,
+      "budget_steps": 5000,
+      "errors": 0,
+      "reused_scores": false
+    }
+  ],
+  "phase": "done",
+  "checked": {
+    "large": 2
+  },
+  "spent": {
+    "train": 10000,
+    "eval": 5973
+  },
+  "rng_state": {
+    "bit_generator": "PCG64",
+    "state": {
+      "state": 162128603362175462220222700336991012114,
+      "inc": 194290289479364712180083596243593368443
+    },
+    "has_uint32": 0,
+    "uinteger": 0
+  },
+  "time": "2026-12-14 01:44:50"
+}

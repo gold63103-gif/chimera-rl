@@ -1,0 +1,24 @@
+{
+  "best": {
+    "type": "qlearn",
+    "params": {
+      "epsilon": 0.2,
+      "alpha": 0.15,
+      "gamma": 0.95
+    },
+    "rules": [],
+    "rule_params": {}
+  },
+  "best_score": -29.800000000000054,
+  "best_std": 0.0,
+  "best_fitness": -29.800000000000054,
+  "rounds": 1,
+  "log": [
+    {
+      "round": 1,
+      "best": -29.8,
+      "mean": -40.1,
+      "best_type": "qlearn"
+    }
+  ]
+}

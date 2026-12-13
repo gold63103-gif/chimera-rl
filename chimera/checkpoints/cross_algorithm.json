@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-14",
+  "budget": 3000,
+  "envs": [
+    "forage",
+    "cartpole",
+    "mountaincar"
+  ],
+  "results": {
+    "dqn": {
+      "forage": {
+        "mean": -47.6,
+        "std": 7.8,
+        "norm": 0.0
+      },
+      "cartpole": {
+        "mean": 9.0,
+        "std": 0.7,
+        "norm": 0.0
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "std": 0.0,
+        "norm": 0.0
+      }
+    },
+    "ppo": {
+      "forage": {
+        "mean": 67.5,
+        "std": 109.7,
+        "norm": 0.27
+      },
+      "cartpole": {
+        "mean": 213.2,
+        "std": 25.3,
+        "norm": 0.4
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "std": 0.0,
+        "norm": 0.0
+      }
+    },
+    "a2c": {
+      "forage": {
+        "mean": 76.1,
+        "std": 49.7,
+        "norm": 0.29
+      },
+      "cartpole": {
+        "mean": 22.2,
+        "std": 3.1,
+        "norm": 0.0
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "std": 0.0,
+        "norm": 0.0
+      }
+    },
+    "qlearn": {
+      "forage": {
+        "mean": 313.4,
+        "norm": 0.97
+      },
+      "cartpole": {
+        "mean": 111.6,
+        "norm": 0.18
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "norm": 0.0
+      }
+    },
+    "sarsa": {
+      "forage": {
+        "mean": 317.7,
+        "norm": 0.98
+      },
+      "cartpole": {
+        "mean": 10.4,
+        "norm": 0.0
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "norm": 0.0
+      }
+    },
+    "small": {
+      "forage": {
+        "mean": 234.1,
+        "norm": 0.74
+      },
+      "cartpole": {
+        "mean": 22.6,
+        "norm": 0.0
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "norm": 0.0
+      }
+    },
+    "universal": {
+      "forage": {
+        "mean": 309.4,
+        "norm": 0.96
+      },
+      "cartpole": {
+        "mean": 9.6,
+        "norm": 0.0
+      },
+      "mountaincar": {
+        "mean": -200.0,
+        "norm": 0.0
+      }
+    }
+  }
+}

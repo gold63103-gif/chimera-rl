@@ -1,0 +1,13 @@
+{
+  "env": "mountaincar",
+  "types": ["small", "universal"],
+  "generations": 2,
+  "population": 4,
+  "budget_steps": 5000,
+  "eval_episodes": 20,
+  "max_steps": 200,
+  "workers": 2,
+  "seed": 1,
+  "asha": false,
+  "notes": "разреженная награда: проверка исследования и выживания стратегий"
+}

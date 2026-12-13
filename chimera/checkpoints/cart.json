@@ -1,0 +1,106 @@
+{
+  "config": {
+    "env": "cartpole",
+    "population": 2,
+    "generations": 1,
+    "budget_steps": 3000,
+    "eval_episodes": 3,
+    "max_steps": 500,
+    "types": [
+      "universal",
+      "large"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 2,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "best": {
+    "type": "large",
+    "params": {
+      "lr": 0.0015271801659243742,
+      "gamma": 0.9695814763329358,
+      "clip": 0.2,
+      "epochs": 4,
+      "minibatch": 64,
+      "entropy": 0.01,
+      "hidden": [
+        64,
+        64
+      ]
+    }
+  },
+  "best_score": 375.0,
+  "log": [
+    {
+      "gen": 1,
+      "best": 375.0,
+      "mean": 257.8333333333333,
+      "worst": 140.66666666666666,
+      "types": 2,
+      "best_type": "large"
+    }
+  ],
+  "population": [
+    {
+      "type": "large",
+      "params": {
+        "lr": 0.0015271801659243742,
+        "gamma": 0.9695814763329358,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.970479529681338,
+        "lr": 0.0051670340845325425,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    }
+  ],
+  "time": "2026-12-14 01:13:30"
+}

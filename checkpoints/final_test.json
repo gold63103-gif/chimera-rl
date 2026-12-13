@@ -1,0 +1,114 @@
+{
+  "config": {
+    "env": "forage",
+    "population": 3,
+    "generations": 1,
+    "budget_steps": 1500,
+    "eval_episodes": 5,
+    "max_steps": 150,
+    "types": [
+      "qlearn",
+      "dqn",
+      "ppo"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 2,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "best": {
+    "type": "dqn",
+    "params": {
+      "lr": 0.009491629526658715,
+      "gamma": 0.6543565687451903,
+      "epsilon": 0.25,
+      "hidden": [
+        64,
+        64
+      ],
+      "batch": 64,
+      "target_every": 200
+    }
+  },
+  "best_score": 66.54000000000038,
+  "log": [
+    {
+      "gen": 1,
+      "best": 66.54000000000038,
+      "mean": -0.6399999999999343,
+      "worst": -37.62000000000009,
+      "types": 3,
+      "best_type": "dqn"
+    }
+  ],
+  "population": [
+    {
+      "type": "dqn",
+      "params": {
+        "lr": 0.009491629526658715,
+        "gamma": 0.6543565687451903,
+        "epsilon": 0.25,
+        "hidden": [
+          64,
+          64
+        ],
+        "batch": 64,
+        "target_every": 200
+      }
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187
+      }
+    },
+    {
+      "type": "ppo",
+      "params": {
+        "lr": 0.004290931844828499,
+        "gamma": 0.9097127839411187,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    }
+  ],
+  "time": "2026-12-14 00:10:11"
+}

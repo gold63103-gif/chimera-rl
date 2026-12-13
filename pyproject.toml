@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chimera-rl"
+version = "0.3.0"
+description = "Мета-алгоритм: эволюция типов обучения с подкреплением"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.0",
+    "gymnasium>=0.29",
+]
+
+[project.scripts]
+chimera = "chimera.cli:main"
+chimera-bench = "chimera.bench:main"
+chimera-compress = "chimera.compress:main"
+
+[tool.setuptools]
+packages = ["chimera", "chimera_types", "chimera_types.types"]
+
+[tool.setuptools.package-data]
+chimera = ["checkpoints/*.json"]
+chimera_types = ["custom/*.py"]

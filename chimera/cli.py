@@ -1,0 +1,184 @@
+﻿import argparse
+import json
+import os
+import sys
+
+from .search import ASHA, Config, Evolution, score_worker
+
+
+def parse_types(value: str) -> tuple[str, ...]:
+    return tuple(t.strip() for t in value.split(",") if t.strip())
+
+
+def parse_envs(value: str) -> tuple[str, ...]:
+    return parse_types(value)
+
+
+def apply_config(args) -> None:
+    if not args.config:
+        return
+    with open(args.config, encoding="utf-8") as fh:
+        data = json.load(fh)
+    seen = {a.split("=")[0].lstrip("-").replace("-", "_")
+            for a in sys.argv[1:] if a.startswith("--")}
+    for key, value in data.items():
+        if key in seen or not hasattr(args, key):
+            continue
+        if key in ("envs", "types") and isinstance(value, list):
+            value = tuple(value)
+        setattr(args, key, value)
+
+
+def write_report(path: str, result: dict, args, mode: str) -> None:
+    lines = ["# Прогон Chimera", ""]
+    lines.append("| параметр | значение |")
+    lines.append("|---|---|")
+    lines.append("| режим | %s |" % mode)
+    lines.append("| среда | %s |" % (args.envs or args.env))
+    lines.append("| бюджет | %d шагов |" % args.budget)
+    lines.append("| эпизодов на оценку | %d |" % args.episodes)
+    lines.append("| поколений | %d |" % args.generations)
+    lines.append("| популяция | %d |" % args.population)
+    lines.append("| сид | %d |" % args.seed)
+    lines.append("")
+    lines.append("## Лог")
+    lines.append("")
+    rows = result.get("log") or []
+    if rows and "gen" in rows[0]:
+        lines.append("| ген | лучший | средний | тип-лидер |")
+        lines.append("|---|---|---|---|")
+        for row in rows:
+            lines.append("| %s | %.1f | %.1f | %s |" % (
+                row.get("gen"), row["best"], row["mean"], row["best_type"]))
+    elif rows and "round" in rows[0]:
+        lines.append("| раунд | лучший | средний | тип-лидер |")
+        lines.append("|---|---|---|---|")
+        for row in rows:
+            lines.append("| %s | %.1f | %.1f | %s |" % (
+                row.get("round"), row["best"], row["mean"], row["best_type"]))
+    else:
+        lines.append("| бюджет | лучший | средний |")
+        lines.append("|---|---|---|")
+        for row in rows:
+            lines.append("| %s | %.1f | %.1f |" % (row.get("budget"), row["best"], row["mean"]))
+    lines.append("")
+    lines.append("## Лучший геном")
+    lines.append("")
+    lines.append("```json")
+    lines.append(json.dumps(result.get("best"), ensure_ascii=False, indent=2))
+    lines.append("```")
+    lines.append("")
+    lines.append("Оценка: **%.1f**" % float(result.get("best_score", 0.0)))
+    lines.append("")
+    lines.append("Чекпоинт: `%s`" % args.out)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def print_log(rows: list[dict]) -> None:
+    if not rows:
+        return
+    if "round" in rows[0]:
+        print("раунд | лучший | средний | тип-лидер")
+        for row in rows:
+            print(f'{row["round"]:>5} | {row["best"]:>6.1f} | {row["mean"]:>7.1f} | {row["best_type"]}')
+        return
+    if "gen" in rows[0]:
+        print("ген | лучший | средний | худший | типов | тип-лидер")
+        for row in rows:
+            print(f'{row["gen"]:>3} | {row["best"]:>6.1f} | {row["mean"]:>7.1f} | '
+                  f'{row["worst"]:>6.1f} | {row["types"]:>5} | {row["best_type"]}')
+    else:
+        print("бюджет | лучший | средний | оставлено")
+        for row in rows:
+            print(f'{row["budget"]:>6} | {row["best"]:>6.1f} | {row["mean"]:>7.1f} | {row["kept"]:>9}')
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Эволюция конфигураций обучения с подкреплением")
+    ap.add_argument("--env", default="forage", help="forage | cartpole")
+    ap.add_argument("--generations", type=int, default=10)
+    ap.add_argument("--population", type=int, default=6)
+    ap.add_argument("--budget", type=int, default=5000, help="шагов среды на одну особь")
+    ap.add_argument("--episodes", type=int, default=20, help="эпизодов на оценку")
+    ap.add_argument("--max-steps", type=int, default=150)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--types", type=parse_types,
+                    default=("small", "universal", "large"))
+    ap.add_argument("--out", default=os.path.join("checkpoints", "run.json"))
+    ap.add_argument("--asha", action="store_true", help="режим последовательного halving")
+    ap.add_argument("--pbt", action="store_true", help="режим population based training")
+    ap.add_argument("--rounds", type=int, default=6, help="раундов в режиме PBT")
+    ap.add_argument("--steps-per-round", type=int, default=500,
+                    help="шагов среды на особь за раунд (PBT)")
+    ap.add_argument("--resume", default="", help="продолжить с чекпоинта")
+    ap.add_argument("--envs", type=parse_envs, default=(),
+                    help="оценка по нескольким средам: forage,cartpole,mountaincar")
+    ap.add_argument("--config", default="", help="JSON с полями Config")
+    ap.add_argument("--report", default="", help="путь markdown-отчёта")
+    ap.add_argument("--no-baseline", action="store_true")
+    args = ap.parse_args()
+    apply_config(args)
+
+    cfg = Config(env=args.env, envs=args.envs,
+                 population=args.population, generations=args.generations,
+                 budget_steps=args.budget, eval_episodes=args.episodes,
+                 max_steps=args.max_steps, workers=args.workers, seed=args.seed,
+                 types=args.types)
+
+    if args.resume:
+        search = Evolution.load(args.resume)
+        search.cfg = cfg
+        result = search.run(resume=True)
+        print("продолжение:", args.resume)
+    elif args.pbt:
+        from .pbt import run_pbt
+        result = run_pbt(cfg, rounds=args.rounds, steps_per_round=args.steps_per_round,
+                         population=args.population, seed=args.seed)
+        print_log(result["log"])
+        print("")
+        print("Лучший геном:", json.dumps(result["best"], ensure_ascii=False))
+        print("Оценка: %.1f" % result["best_score"])
+        os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, ensure_ascii=False, indent=2)
+        if args.report:
+            write_report(args.report, result, args, "pbt")
+        print("")
+        print("чекпоинт:", args.out)
+        return
+    elif args.asha:
+        search = ASHA(cfg)
+        result = search.run()
+    else:
+        search = Evolution(cfg)
+        result = search.run()
+
+    print_log(result["log"])
+    print("")
+    print("Лучший геном:", json.dumps(result["best"], ensure_ascii=False))
+    print("Оценка: %.1f" % result["best_score"])
+
+    if not args.no_baseline and result["best"]:
+        if args.env == "forage":
+            base = {"type": "small", "params": {}}
+        else:
+            base = {"type": "universal", "params": {}}
+        baseline = score_worker((base, cfg))
+        diff = result["best_score"] - baseline["mean"]
+        print("")
+        print("При равном бюджете (%d шагов):" % cfg.budget_steps)
+        print("эволюция | базовая модель | разница")
+        print("%8.1f | %14.1f | %+.1f" % (result["best_score"], baseline["mean"], diff))
+
+    search.save(args.out)
+    if args.report:
+        write_report(args.report, result, args, "asha" if args.asha else "evolution")
+    print("")
+    print("чекпоинт:", args.out)
+
+
+if __name__ == "__main__":
+    main()

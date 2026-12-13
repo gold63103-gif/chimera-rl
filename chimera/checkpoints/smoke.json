@@ -1,0 +1,170 @@
+{
+  "mode": "evolution",
+  "config": {
+    "env": "forage",
+    "population": 2,
+    "generations": 1,
+    "budget_steps": 500,
+    "eval_episodes": 2,
+    "max_steps": 150,
+    "types": [
+      "small",
+      "universal"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 1,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "eta": 3,
+    "min_budget_steps": 0,
+    "total_budget_steps": 0,
+    "asha_rungs": 3,
+    "asha_start_factor": 0,
+    "asha_adaptive_eval": true,
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "population": [
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.6543565687451903,
+        "lr": 0.009491629526658715,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    }
+  ],
+  "scored_population": [
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.6543565687451903,
+        "lr": 0.009491629526658715,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    }
+  ],
+  "scores": [
+    {
+      "mean": -15.600000000000044,
+      "std": 2.5121479338940403e-15,
+      "train_steps": 500,
+      "eval_steps": 300,
+      "steps": 800
+    },
+    {
+      "mean": -29.950000000000053,
+      "std": 0.21213203435596475,
+      "train_steps": 500,
+      "eval_steps": 300,
+      "steps": 800
+    }
+  ],
+  "best": {
+    "type": "small",
+    "params": {
+      "epsilon": 0.26567437985612324,
+      "alpha": 0.5712689438690425,
+      "gamma": 0.5713590082962187,
+      "lam": 0.7
+    }
+  },
+  "best_score": -15.600000000000044,
+  "best_budget_steps": 500,
+  "log": [
+    {
+      "gen": 1,
+      "best": -15.600000000000044,
+      "mean": -22.77500000000005,
+      "worst": -29.950000000000053,
+      "types": 2,
+      "best_type": "small",
+      "genome_train_steps": 1000,
+      "genome_eval_steps": 600,
+      "genome_steps": 1600,
+      "spent_train_steps": 1000,
+      "spent_eval_steps": 600,
+      "spent_steps": 1600,
+      "budget_steps": 500,
+      "errors": 0,
+      "reused_scores": false
+    }
+  ],
+  "phase": "done",
+  "checked": {
+    "small": 1,
+    "universal": 1
+  },
+  "spent": {
+    "train": 1000,
+    "eval": 600
+  },
+  "rng_state": {
+    "bit_generator": "PCG64",
+    "state": {
+      "state": 216676376075457487203159048251690499413,
+      "inc": 194290289479364712180083596243593368443
+    },
+    "has_uint32": 0,
+    "uinteger": 0
+  },
+  "time": "2026-12-14 01:53:35"
+}

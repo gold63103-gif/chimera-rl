@@ -1,0 +1,132 @@
+{
+  "config": {
+    "env": "forage",
+    "population": 6,
+    "generations": 1,
+    "budget_steps": 5000,
+    "eval_episodes": 20,
+    "max_steps": 150,
+    "types": [
+      "qlearn",
+      "sarsa",
+      "expected_sarsa",
+      "double_q",
+      "montecarlo",
+      "bandit",
+      "dqn",
+      "ppo"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 4,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "best": {
+    "type": "qlearn",
+    "params": {
+      "epsilon": 0.26567437985612324,
+      "alpha": 0.5712689438690425,
+      "gamma": 0.5713590082962187
+    }
+  },
+  "best_score": 7.53000000000006,
+  "log": [
+    {
+      "gen": 1,
+      "best": -14.766666666666742,
+      "mean": -29.300000000000086,
+      "worst": -43.83333333333343,
+      "types": 2,
+      "best_type": "sarsa"
+    },
+    {
+      "gen": 2,
+      "best": 7.53000000000006,
+      "mean": -15.720000000000024,
+      "worst": -38.970000000000105,
+      "types": 2,
+      "best_type": "qlearn"
+    }
+  ],
+  "population": [
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187
+      }
+    },
+    {
+      "type": "sarsa",
+      "params": {
+        "epsilon": 0.47535173462587704,
+        "alpha": 0.20086224216608153,
+        "gamma": 0.7095465922414249
+      }
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.30138434564524413,
+        "gamma": 0.5887925514221093,
+        "alpha": 0.5859755687018188
+      }
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.5,
+        "gamma": 0.7007728897124722,
+        "alpha": 0.188002630135138
+      }
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.11455332017870942,
+        "gamma": 0.558693295948928,
+        "alpha": 0.5821350404201706
+      }
+    },
+    {
+      "type": "qlearn",
+      "params": {
+        "epsilon": 0.3187194496462242,
+        "gamma": 0.5219167531705491,
+        "alpha": 0.5767196482601199
+      }
+    }
+  ],
+  "time": "2026-12-14 00:09:03"
+}

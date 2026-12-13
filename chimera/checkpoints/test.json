@@ -1,0 +1,108 @@
+{
+  "config": {
+    "env": "forage",
+    "population": 3,
+    "generations": 1,
+    "budget_steps": 2000,
+    "eval_episodes": 5,
+    "max_steps": 150,
+    "types": [
+      "small",
+      "universal"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 2,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "best": {
+    "type": "universal",
+    "params": {
+      "epsilon": 0.1,
+      "alpha": 0.2,
+      "gamma": 0.6543565687451903,
+      "lr": 0.009491629526658715,
+      "hidden": [
+        64,
+        64
+      ],
+      "n_step": 3
+    }
+  },
+  "best_score": 315.45999999999947,
+  "log": [
+    {
+      "gen": 1,
+      "best": 315.45999999999947,
+      "mean": 118.3266666666665,
+      "worst": -15.880000000000098,
+      "types": 2,
+      "best_type": "universal"
+    }
+  ],
+  "population": [
+    {
+      "type": "universal",
+      "params": {
+        "epsilon": 0.1,
+        "alpha": 0.2,
+        "gamma": 0.6543565687451903,
+        "lr": 0.009491629526658715,
+        "hidden": [
+          64,
+          64
+        ],
+        "n_step": 3
+      }
+    },
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.26567437985612324,
+        "alpha": 0.5712689438690425,
+        "gamma": 0.5713590082962187,
+        "lam": 0.7
+      }
+    },
+    {
+      "type": "small",
+      "params": {
+        "epsilon": 0.2231966955068363,
+        "alpha": 0.5000675044158561,
+        "gamma": 0.7025535725027349,
+        "lam": 0.7
+      }
+    }
+  ],
+  "time": "2026-12-14 01:13:04"
+}

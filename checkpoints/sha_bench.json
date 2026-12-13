@@ -1,0 +1,57 @@
+{
+  "forage": {
+    "small": {
+      "mean": -28.900000000000066,
+      "std": 0.0,
+      "seeds": [
+        -28.900000000000066
+      ]
+    },
+    "universal": {
+      "mean": -38.90000000000008,
+      "std": 0.0,
+      "seeds": [
+        -38.90000000000008
+      ]
+    },
+    "large": {
+      "mean": -40.400000000000084,
+      "std": 0.0,
+      "seeds": [
+        -40.400000000000084
+      ]
+    }
+  },
+  "cartpole": {
+    "small": {
+      "mean": 9.0,
+      "std": 0.0,
+      "seeds": [
+        9.0
+      ]
+    },
+    "universal": {
+      "mean": 9.0,
+      "std": 0.0,
+      "seeds": [
+        9.0
+      ]
+    },
+    "large": {
+      "mean": 21.0,
+      "std": 0.0,
+      "seeds": [
+        21.0
+      ]
+    }
+  },
+  "config": {
+    "budget": 200,
+    "episodes": 2,
+    "cart_budget": 200,
+    "cart_episodes": 2,
+    "seeds": [
+      1
+    ]
+  }
+}

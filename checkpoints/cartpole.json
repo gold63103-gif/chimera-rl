@@ -1,0 +1,165 @@
+{
+  "config": {
+    "env": "cartpole",
+    "population": 6,
+    "generations": 1,
+    "budget_steps": 3000,
+    "eval_episodes": 5,
+    "max_steps": 200,
+    "types": [
+      "ppo",
+      "dqn"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 2,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "best": {
+    "type": "ppo",
+    "params": {
+      "lr": 0.003187131374903806,
+      "gamma": 0.7095465922414249,
+      "clip": 0.2,
+      "epochs": 4,
+      "minibatch": 64,
+      "entropy": 0.01,
+      "hidden": [
+        64,
+        64
+      ]
+    }
+  },
+  "best_score": 200.0,
+  "log": [
+    {
+      "gen": 1,
+      "best": 200.0,
+      "mean": 131.9333333333333,
+      "worst": 54.4,
+      "types": 2,
+      "best_type": "ppo"
+    }
+  ],
+  "population": [
+    {
+      "type": "ppo",
+      "params": {
+        "lr": 0.003187131374903806,
+        "gamma": 0.7095465922414249,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "type": "ppo",
+      "params": {
+        "lr": 0.0051670340845325425,
+        "gamma": 0.970479529681338,
+        "clip": 0.2,
+        "epochs": 4,
+        "minibatch": 64,
+        "entropy": 0.01,
+        "hidden": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "type": "dqn",
+      "params": {
+        "lr": 0.0015271801659243742,
+        "gamma": 0.9695814763329358,
+        "epsilon": 0.25,
+        "hidden": [
+          64,
+          64
+        ],
+        "batch": 64,
+        "target_every": 200
+      }
+    },
+    {
+      "type": "dqn",
+      "params": {
+        "lr": 0.007559779775880586,
+        "gamma": 0.7663809400435427,
+        "epsilon": 0.25,
+        "hidden": [
+          64,
+          64
+        ],
+        "batch": 64,
+        "target_every": 200
+      }
+    },
+    {
+      "type": "ppo",
+      "params": {
+        "clip": 0.2,
+        "hidden": [
+          64,
+          64
+        ],
+        "minibatch": 64,
+        "entropy": 0.01,
+        "lr": 0.005173547828947217,
+        "epochs": 4,
+        "gamma": 0.995
+      }
+    },
+    {
+      "type": "ppo",
+      "params": {
+        "clip": 0.2,
+        "hidden": [
+          64,
+          64
+        ],
+        "minibatch": 64,
+        "entropy": 0.01,
+        "lr": 0.002297514764749981,
+        "epochs": 4,
+        "gamma": 0.9898806195673934
+      }
+    }
+  ],
+  "time": "2026-12-14 00:07:51"
+}

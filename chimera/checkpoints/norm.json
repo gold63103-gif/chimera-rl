@@ -1,0 +1,26 @@
+{
+  "forage": {
+    "max_steps": 150,
+    "episodes": 10,
+    "budget": 3000,
+    "best": 323.6,
+    "random": -26.3,
+    "random_std": 13.4
+  },
+  "cartpole": {
+    "max_steps": 500,
+    "episodes": 5,
+    "budget": 3000,
+    "best": 500.0,
+    "random": 25.2,
+    "random_std": 16.0
+  },
+  "mountaincar": {
+    "max_steps": 200,
+    "episodes": 10,
+    "budget": 3000,
+    "best": -110.0,
+    "random": -200.0,
+    "random_std": 0.0
+  }
+}

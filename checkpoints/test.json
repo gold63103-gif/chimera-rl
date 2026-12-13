@@ -1,0 +1,83 @@
+{
+  "config": {
+    "env": "forage",
+    "population": 4,
+    "generations": 2,
+    "budget_steps": 2000,
+    "eval_episodes": 10,
+    "max_steps": 150,
+    "types": [
+      "qlearn",
+      "sarsa",
+      "dqn"
+    ],
+    "keep_ratio": 0.6,
+    "min_population": 4,
+    "min_types": 3,
+    "workers": 2,
+    "seed": 1,
+    "checkpoint_dir": "checkpoints",
+    "bounds": {
+      "epsilon": [
+        0.02,
+        0.5
+      ],
+      "alpha": [
+        0.02,
+        0.6
+      ],
+      "gamma": [
+        0.5,
+        0.995
+      ],
+      "lr": [
+        0.0001,
+        0.01
+      ]
+    },
+    "sigma": {
+      "epsilon": 0.08,
+      "alpha": 0.05,
+      "gamma": 0.03,
+      "lr": 0.0008
+    },
+    "dqn_hidden": [
+      64,
+      64
+    ]
+  },
+  "best": {
+    "type": "dqn",
+    "params": {
+      "lr": 0.008294255678822374,
+      "gamma": 0.7025535725027349,
+      "epsilon": 0.25,
+      "hidden": [
+        64,
+        64
+      ],
+      "batch": 64,
+      "target_every": 200
+    }
+  },
+  "best_score": 322.2699999999995,
+  "log": [
+    {
+      "gen": 1,
+      "best": 322.2699999999995,
+      "mean": 151.8724999999999,
+      "worst": -22.870000000000054,
+      "types": 3,
+      "best_type": "sarsa"
+    },
+    {
+      "gen": 2,
+      "best": 277.74999999999983,
+      "mean": 140.74249999999998,
+      "worst": -22.870000000000054,
+      "types": 3,
+      "best_type": "dqn"
+    }
+  ],
+  "time": "2026-12-13 23:57:24"
+}
