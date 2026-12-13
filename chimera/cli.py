@@ -122,9 +122,25 @@ def main() -> None:
                     help="веса многоцелевой награды через запятую: 1,0.5")
     ap.add_argument("--min-mean", type=float, default=None,
                     help="порог: особи с меньшей средней наградой отбрасываются")
+    ap.add_argument("--constraint", action="append", default=[],
+                    help="ограничение metric:op:value, можно несколько")
+    ap.add_argument("--lagrange-lr", type=float, default=0.1,
+                    help="шаг адаптации множителей Лагранжа")
+    ap.add_argument("--ray-address", default="",
+                    help="адрес кластера Ray (auto или host:port) для распределённой оценки")
+    ap.add_argument("--worker-hosts", type=parse_envs, default=(),
+                    help="HTTP-воркеры через запятую: host1:8765,host2:8765")
+    ap.add_argument("--serve", action="store_true", help="запустить HTTP-воркер и ждать")
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
     apply_config(args)
+
+    if args.serve:
+        from .worker import serve
+        serve(args.host, args.port)
+        return
 
     cfg = Config(env=args.env, envs=args.envs,
                  population=args.population, generations=args.generations,
@@ -132,7 +148,9 @@ def main() -> None:
                  max_steps=args.max_steps, workers=args.workers, seed=args.seed,
                  types=args.types, out_path=args.out,
                  reward_weights=tuple(float(w) for w in args.reward_weights.split(",") if w.strip()),
-                 min_mean=args.min_mean)
+                 min_mean=args.min_mean, constraints=tuple(args.constraint),
+                 lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
+                 worker_hosts=args.worker_hosts)
 
     if args.resume:
         search = Evolution.load(args.resume)

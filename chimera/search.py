@@ -126,6 +126,10 @@ class Config:
     out_path: str = ""
     reward_weights: tuple = ()
     min_mean: float | None = None
+    constraints: tuple = ()
+    lagrange_lr: float = 0.1
+    ray_address: str = ""
+    worker_hosts: tuple = ()
 
     bounds: dict = field(default_factory=lambda: {
         "epsilon": (0.02, 0.5),
@@ -291,11 +295,36 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     limit = getattr(cfg, "min_mean", None)
     if limit is not None and float(mean) < float(limit):
         violated = True
+    violations = {}
+    for metric, op, value in parse_constraints(getattr(cfg, "constraints", ())):
+        current = {"mean": float(mean), "std": float(std), "steps": float(train_steps)}[metric]
+        over = (value - current) if op in (">=", ">") else (current - value)
+        if over > 0:
+            violations[metric] = float(over)
     return {"mean": float(mean), "std": float(std),
             "train_steps": int(train_steps),
             "eval_steps": int(env.eval_steps),
             "steps": int(env.steps),
-            "violated": violated}
+            "violated": violated,
+            "violations": violations}
+
+
+def parse_constraints(items) -> list[tuple[str, str, float]]:
+    parsed = []
+    for item in items or ():
+        text = str(item).strip()
+        if not text:
+            continue
+        parts = text.replace(" ", "").split(":")
+        if len(parts) != 3:
+            raise ValueError("ограничение должно быть metric:op:value, получено %r" % text)
+        metric, op, raw = parts
+        if metric not in ("mean", "std", "steps"):
+            raise ValueError("неизвестная метрика ограничения: %s" % metric)
+        if op not in (">=", "<=", ">", "<"):
+            raise ValueError("неизвестный оператор ограничения: %s" % op)
+        parsed.append((metric, op, float(raw)))
+    return parsed
 
 
 def normalized(mean: float, name: str) -> float:
@@ -331,8 +360,88 @@ def score_worker(args: tuple[dict, Config]) -> dict:
                 "error": "%s: %s" % (type(exc).__name__, exc)}
 
 
+def _ray_available() -> bool:
+    try:
+        import ray  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _score_ray(genomes: list[dict], cfg: Config, on_result=None) -> list[dict]:
+    import ray
+
+    if not ray.is_initialized():
+        address = str(getattr(cfg, "ray_address", "") or "")
+        if address in ("auto", "local"):
+            ray.init(ignore_reinit_error=True, log_to_driver=False)
+        else:
+            ray.init(address=address, ignore_reinit_error=True, log_to_driver=False)
+    remote = ray.remote(score_worker)
+    jobs = [(copy.deepcopy(g), cfg) for g in genomes]
+    refs = [remote.remote(job) for job in jobs]
+    index_by_ref = {ref: i for i, ref in enumerate(refs)}
+    results: list[dict | None] = [None] * len(jobs)
+    pending = list(refs)
+    while pending:
+        done, pending = ray.wait(pending, num_returns=1)
+        for ref in done:
+            i = index_by_ref[ref]
+            try:
+                results[i] = ray.get(ref)
+            except Exception as exc:
+                results[i] = {"mean": NEG_INF, "std": 0.0, "train_steps": 0,
+                              "eval_steps": 0, "steps": 0, "error": str(exc)}
+            if on_result is not None:
+                on_result(i, results[i])
+    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0}
+    return [r if r else dict(fallback) for r in results]
+
+
+def _post_score(host: str, payload: dict, timeout: float = 3600.0) -> dict:
+    import urllib.request
+    url = "http://%s/score" % host
+    data = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
+    request = urllib.request.Request(url, data=data,
+                                     headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
+                workers: int, on_result=None) -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
+
+    jobs = list(enumerate(genomes))
+    results: list[dict | None] = [None] * len(genomes)
+    config_dict = dict(cfg.__dict__)
+
+    def run(item):
+        idx, genome = item
+        host = hosts[idx % len(hosts)]
+        try:
+            result = _post_score(host, {"genome": genome, "config": config_dict})
+        except Exception as exc:
+            result = {"mean": NEG_INF, "std": 0.0, "train_steps": 0,
+                      "eval_steps": 0, "steps": 0, "error": str(exc)}
+        results[idx] = result
+        if on_result is not None:
+            on_result(idx, result)
+
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(jobs)))) as pool:
+        list(pool.map(run, jobs))
+    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0}
+    return [r if r else dict(fallback) for r in results]
+
+
 def score_many(genomes: list[dict], cfg: Config, workers: int,
                on_result=None) -> list[dict]:
+    hosts = [str(h).strip() for h in (getattr(cfg, "worker_hosts", ()) or ()) if str(h).strip()]
+    if hosts:
+        return _score_http(genomes, cfg, hosts, workers, on_result)
+    address = str(getattr(cfg, "ray_address", "") or "")
+    if address and _ray_available():
+        return _score_ray(genomes, cfg, on_result)
     jobs = [(copy.deepcopy(g), cfg) for g in genomes]
     results: list[dict | None] = [None] * len(jobs)
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
@@ -351,7 +460,7 @@ def score_many(genomes: list[dict], cfg: Config, workers: int,
     return [r if r else dict(fallback) for r in results]
 
 
-def fitness_of(score: dict) -> float:
+def fitness_of(score: dict, multipliers: dict | None = None) -> float:
     if score.get("violated"):
         return NEG_INF
     mean = float(score.get("mean", NEG_INF))
@@ -359,9 +468,12 @@ def fitness_of(score: dict) -> float:
         return NEG_INF
     std = abs(float(score.get("std", 0.0) or 0.0))
     penalty = min(std / 100.0, 0.5)
-    if mean >= 0:
-        return mean * (1.0 - penalty)
-    return mean * (1.0 + penalty)
+    result = mean * (1.0 - penalty) if mean >= 0 else mean * (1.0 + penalty)
+    if multipliers:
+        extra = sum(float(multipliers.get(k, 0.0)) * float(v)
+                    for k, v in (score.get("violations") or {}).items())
+        result -= extra
+    return result
 
 
 def _steps(scores: list[dict]) -> tuple[int, int]:
@@ -405,6 +517,7 @@ class Evolution:
         self.phase = "init"
         self.checked: dict[str, int] = {}
         self.spent = {TRAIN: 0, EVAL: 0}
+        self.multipliers: dict[str, float] = {}
 
     def init(self) -> None:
         types = list(self.cfg.types)
@@ -417,7 +530,18 @@ class Evolution:
         self.phase = "search"
 
     def _fitness(self, score: dict) -> float:
-        return fitness_of(score)
+        return fitness_of(score, self.multipliers)
+
+    def update_multipliers(self, scores: list[dict]) -> None:
+        metrics = {metric for metric, _op, _value in
+                   parse_constraints(getattr(self.cfg, "constraints", ()))}
+        if not metrics or not scores:
+            return
+        rate = float(getattr(self.cfg, "lagrange_lr", 0.1))
+        for metric in metrics:
+            total = sum(float((s.get("violations") or {}).get(metric, 0.0)) for s in scores)
+            average = total / len(scores)
+            self.multipliers[metric] = max(0.0, self.multipliers.get(metric, 0.0) + rate * average)
 
     def total_spent(self) -> int:
         return int(self.spent[TRAIN] + self.spent[EVAL])
@@ -520,6 +644,7 @@ class Evolution:
             "errors": errors,
             "reused_scores": reused,
         })
+        self.update_multipliers(scores)
 
     def run(self, resume: bool = False) -> dict:
         if not resume or not self.population:
@@ -555,7 +680,7 @@ class Evolution:
             "scores": self.scores, "best": self.best,
             "best_score": self.best_score, "best_budget_steps": self.best_budget,
             "log": self.log, "phase": self.phase, "checked": self.checked,
-            "spent": self.spent,
+            "spent": self.spent, "multipliers": self.multipliers,
             "rng_state": self.rng.bit_generator.state,
             "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         })
@@ -579,6 +704,7 @@ class Evolution:
         evo.checked = dict(data.get("checked") or {})
         spent = data.get("spent") or {}
         evo.spent = {TRAIN: int(spent.get(TRAIN, 0)), EVAL: int(spent.get(EVAL, 0))}
+        evo.multipliers = {str(k): float(v) for k, v in (data.get("multipliers") or {}).items()}
         evo.rng = _rng_from_state(cfg.seed, data.get("rng_state"))
         return evo
 

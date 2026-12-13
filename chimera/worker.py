@@ -1,0 +1,74 @@
+"""HTTP-воркер для распределённой оценки: принимает геном и конфиг, возвращает оценку."""
+
+import argparse
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from .search import Config, score_worker
+
+
+def config_from_dict(data: dict) -> Config:
+    fields = Config.__dataclass_fields__
+    prepared = {k: v for k, v in (data or {}).items() if k in fields}
+    for key in ("envs", "types", "constraints", "reward_weights", "worker_hosts"):
+        if key in prepared and isinstance(prepared[key], list):
+            prepared[key] = tuple(prepared[key])
+    return Config(**prepared)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        if self.path != "/score":
+            self.send_error(404)
+            return
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            payload = json.loads(raw or b"{}")
+            cfg = config_from_dict(payload.get("config") or {})
+            result = score_worker((payload.get("genome") or {}, cfg))
+        except Exception as exc:
+            result = {"mean": float("-inf"), "std": 0.0,
+                      "train_steps": 0, "eval_steps": 0, "steps": 0,
+                      "error": "%s: %s" % (type(exc).__name__, exc)}
+        body = json.dumps(result, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        if self.path != "/health":
+            self.send_error(404)
+            return
+        body = b'{"ok": true}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args) -> None:
+        pass
+
+
+def serve(host: str = "0.0.0.0", port: int = 8765) -> None:
+    server = ThreadingHTTPServer((host, port), Handler)
+    print("воркер слушает http://%s:%d/score" % (host, port))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Воркер распределённой оценки Chimera")
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8765)
+    args = ap.parse_args()
+    serve(args.host, args.port)
+
+
+if __name__ == "__main__":
+    main()

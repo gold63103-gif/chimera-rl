@@ -147,3 +147,18 @@ def test_min_mean_constraint():
     result = score_worker(({"type": "qlearn", "params": {}, "rules": []}, cfg))
     assert result.get("violated") is True
     assert fitness_of(result) == float("-inf")
+
+def test_constraints_violations():
+    cfg = Config(env="forage", budget_steps=40, eval_episodes=1,
+                 max_steps=20, workers=1, seed=1,
+                 constraints=("mean:>=:10000", "std:<=:-1"))
+    result = score_worker(({"type": "qlearn", "params": {}, "rules": []}, cfg))
+    assert set(result.get("violations", {})) == {"mean", "std"}
+
+
+def test_lagrange_penalty():
+    from chimera.search import fitness_of
+    score = {"mean": 100.0, "std": 0.0, "violations": {"mean": 50.0}}
+    plain = fitness_of(dict(score))
+    penalized = fitness_of(dict(score), {"mean": 1.0})
+    assert penalized < plain
