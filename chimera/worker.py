@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .search import Config, score_worker
@@ -59,10 +60,15 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(host: str = "0.0.0.0", port: int = 8765, token: str = "") -> None:
+def serve(host: str = "0.0.0.0", port: int = 8765, token: str = "",
+          cert: str = "", key: str = "") -> None:
     global TOKEN
     TOKEN = str(token or "")
     server = ThreadingHTTPServer((host, port), Handler)
+    if cert and key:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, key)
+        server.socket = context.wrap_socket(server.socket, server_side=True)
     print("воркер слушает http://%s:%d/score" % (host, port))
     try:
         server.serve_forever()
@@ -75,8 +81,10 @@ def main() -> None:
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--token", default="", help="общий токен доступа")
+    ap.add_argument("--tls-cert", default="", help="PEM-сертификат для HTTPS")
+    ap.add_argument("--tls-key", default="", help="PEM-ключ для HTTPS")
     args = ap.parse_args()
-    serve(args.host, args.port, args.token)
+    serve(args.host, args.port, args.token, args.tls_cert, args.tls_key)
 
 
 if __name__ == "__main__":

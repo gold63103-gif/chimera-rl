@@ -131,6 +131,8 @@ class Config:
     ray_address: str = ""
     worker_hosts: tuple = ()
     worker_token: str = ""
+    worker_ca: str = ""
+    worker_insecure: bool = False
     hard_constraints: bool = False
 
     bounds: dict = field(default_factory=lambda: {
@@ -404,16 +406,23 @@ def _score_ray(genomes: list[dict], cfg: Config, on_result=None) -> list[dict]:
     return [r if r else dict(fallback) for r in results]
 
 
-def _post_score(host: str, payload: dict, timeout: float = 3600.0, token: str = "") -> dict:
+def _post_score(host: str, payload: dict, timeout: float = 3600.0, token: str = "",
+                ca_file: str = "", insecure: bool = False) -> dict:
+    import ssl
     import urllib.request
-    url = "http://%s/score" % host
+    scheme = "https" if (ca_file or insecure) else "http"
+    url = "%s://%s/score" % (scheme, host)
+    context = None
+    if insecure:
+        context = ssl._create_unverified_context()
+    elif ca_file:
+        context = ssl.create_default_context(cafile=ca_file)
     data = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
     headers = {"Content-Type": "application/json"}
-    token = str(getattr(cfg, "worker_token", "") or "")
     if token:
         headers["X-Token"] = token
     request = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -430,7 +439,9 @@ def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
         host = hosts[idx % len(hosts)]
         try:
             result = _post_score(host, {"genome": genome, "config": config_dict},
-                                 token=str(getattr(cfg, "worker_token", "") or ""))
+                                 token=str(getattr(cfg, "worker_token", "") or ""),
+                                 ca_file=str(getattr(cfg, "worker_ca", "") or ""),
+                                 insecure=bool(getattr(cfg, "worker_insecure", False)))
         except Exception as exc:
             result = {"mean": NEG_INF, "std": 0.0, "train_steps": 0,
                       "eval_steps": 0, "steps": 0, "error": str(exc)}

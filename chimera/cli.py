@@ -132,6 +132,8 @@ def main() -> None:
                     help="HTTP-воркеры через запятую: host1:8765,host2:8765")
     ap.add_argument("--serve", action="store_true", help="запустить HTTP-воркер и ждать")
     ap.add_argument("--worker-token", default="", help="общий токен HTTP-воркеров")
+    ap.add_argument("--ca-file", default="", help="CA-сертификат для HTTPS-воркеров")
+    ap.add_argument("--insecure-tls", action="store_true", help="не проверять сертификат")
     ap.add_argument("--hard-constraints", action="store_true",
                     help="нарушение ограничения сразу отбрасывает особь")
     ap.add_argument("--host", default="0.0.0.0")
@@ -155,6 +157,7 @@ def main() -> None:
                  lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
                  worker_hosts=args.worker_hosts,
                  worker_token=args.worker_token,
+                 worker_ca=args.ca_file, worker_insecure=args.insecure_tls,
                  hard_constraints=args.hard_constraints)
 
     if args.resume:
