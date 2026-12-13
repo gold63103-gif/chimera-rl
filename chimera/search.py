@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from chimera_types.core import evaluate
+from chimera_types.core import StepResult, evaluate
 from chimera_types.envs import ForageEnv, GymEnvAdapter
 from chimera_types.rules import PARAMS as RULE_PARAMS
 from chimera_types.rules import RULES
@@ -23,6 +23,9 @@ EVAL = "eval"
 def make_env(name: str, max_steps: int = 150):
     if name == "forage":
         return ForageEnv(max_steps=max_steps)
+    if name.startswith("gym:"):
+        import gymnasium as gym
+        return GymEnvAdapter(gym.make(name[4:]), max_steps=max_steps)
     gym_names = {
         "cartpole": "CartPole-v1",
         "mountaincar": "MountainCar-v0",
@@ -32,7 +35,32 @@ def make_env(name: str, max_steps: int = 150):
     if name in gym_names:
         import gymnasium as gym
         return GymEnvAdapter(gym.make(gym_names[name]), max_steps=max_steps)
-    raise ValueError("неизвестная среда: %s" % name)
+    raise ValueError("неизвестная среда: %s (для gymnasium используйте gym:EnvId)" % name)
+
+
+class WeightedReward:
+    def __init__(self, env, weights):
+        self.env = env
+        self.weights = np.asarray(weights, dtype=float)
+        self.n_actions = env.n_actions
+        self.n_states = getattr(env, 'n_states', 0)
+        self.discrete_obs = getattr(env, 'discrete_obs', False)
+        self.name = getattr(env, 'name', '')
+
+    def reset(self, seed=None):
+        return self.env.reset(seed)
+
+    def step(self, action):
+        result = self.env.step(action)
+        reward = result.reward
+        if isinstance(reward, (list, tuple, np.ndarray)):
+            vector = np.asarray(reward, dtype=float).ravel()
+            size = min(vector.size, self.weights.size)
+            reward = float(np.dot(self.weights[:size], vector[:size]))
+        return StepResult(result.obs, float(reward), result.done, result.truncated)
+
+    def obs_to_index(self, obs):
+        return self.env.obs_to_index(obs)
 
 
 class CountingEnv:
@@ -95,6 +123,9 @@ class Config:
     asha_start_factor: int = 0
     asha_adaptive_eval: bool = True
     auto_env_spec: bool = True
+    out_path: str = ""
+    reward_weights: tuple = ()
+    min_mean: float | None = None
 
     bounds: dict = field(default_factory=lambda: {
         "epsilon": (0.02, 0.5),
@@ -243,7 +274,11 @@ def env_spec(name: str, cfg: "Config") -> dict:
 
 def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     seed_runtime(cfg.seed)
-    env = CountingEnv(make_env(name, int(spec["max_steps"])))
+    base_env = make_env(name, int(spec["max_steps"]))
+    weights = tuple(getattr(cfg, "reward_weights", ()) or ())
+    if len(weights) > 1:
+        base_env = WeightedReward(base_env, weights)
+    env = CountingEnv(base_env)
     agent = make_learner(genome["type"], genome.get("params", {}), env,
                          genome.get("rules"), genome.get("rule_params"), cfg.seed)
     env.mode = TRAIN
@@ -252,10 +287,15 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     env.mode = EVAL
     seeds = [1000 + i for i in range(int(spec["episodes"]))]
     mean, std = evaluate(agent, env, seeds, int(spec["max_steps"]))
+    violated = False
+    limit = getattr(cfg, "min_mean", None)
+    if limit is not None and float(mean) < float(limit):
+        violated = True
     return {"mean": float(mean), "std": float(std),
             "train_steps": int(train_steps),
             "eval_steps": int(env.eval_steps),
-            "steps": int(env.steps)}
+            "steps": int(env.steps),
+            "violated": violated}
 
 
 def normalized(mean: float, name: str) -> float:
@@ -291,7 +331,8 @@ def score_worker(args: tuple[dict, Config]) -> dict:
                 "error": "%s: %s" % (type(exc).__name__, exc)}
 
 
-def score_many(genomes: list[dict], cfg: Config, workers: int) -> list[dict]:
+def score_many(genomes: list[dict], cfg: Config, workers: int,
+               on_result=None) -> list[dict]:
     jobs = [(copy.deepcopy(g), cfg) for g in genomes]
     results: list[dict | None] = [None] * len(jobs)
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
@@ -304,11 +345,15 @@ def score_many(genomes: list[dict], cfg: Config, workers: int) -> list[dict]:
                 results[idx] = {"mean": NEG_INF, "std": 0.0,
                                 "train_steps": 0, "eval_steps": 0, "steps": 0,
                                 "error": str(exc)}
+            if on_result is not None:
+                on_result(idx, results[idx])
     fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0}
     return [r if r else dict(fallback) for r in results]
 
 
 def fitness_of(score: dict) -> float:
+    if score.get("violated"):
+        return NEG_INF
     mean = float(score.get("mean", NEG_INF))
     if not math.isfinite(mean):
         return NEG_INF
@@ -377,8 +422,30 @@ class Evolution:
     def total_spent(self) -> int:
         return int(self.spent[TRAIN] + self.spent[EVAL])
 
+    def _autosave_partial(self, partial: list[dict | None]) -> None:
+        path = getattr(self.cfg, "out_path", "")
+        if not path:
+            return
+        try:
+            _write_json(path + ".partial.json", {
+                "mode": "evolution-partial",
+                "config": self.cfg.__dict__,
+                "population": self.population,
+                "scores": partial,
+                "spent": dict(self.spent),
+                "checked": dict(self.checked),
+            })
+        except Exception:
+            pass
+
     def score_population(self) -> list[dict]:
-        results = score_many(self.population, self.cfg, self.cfg.workers)
+        partial: list[dict | None] = [None] * len(self.population)
+
+        def on_result(idx: int, result: dict) -> None:
+            partial[idx] = result
+            self._autosave_partial(partial)
+
+        results = score_many(self.population, self.cfg, self.cfg.workers, on_result)
         train, evaluation = _steps(results)
         self.spent[TRAIN] += train
         self.spent[EVAL] += evaluation
@@ -466,6 +533,12 @@ class Evolution:
                 stopped = "total_budget_steps"
                 break
             self.step()
+            out = getattr(self.cfg, "out_path", "")
+            if out:
+                try:
+                    self.save(out)
+                except Exception:
+                    pass
         self.phase = "done"
         return {"best": self.best, "best_score": self.best_score,
                 "best_budget_steps": self.best_budget,

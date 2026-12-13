@@ -118,6 +118,10 @@ def main() -> None:
                     help="оценка по нескольким средам: forage,cartpole,mountaincar")
     ap.add_argument("--config", default="", help="JSON с полями Config")
     ap.add_argument("--report", default="", help="путь markdown-отчёта")
+    ap.add_argument("--reward-weights", default="",
+                    help="веса многоцелевой награды через запятую: 1,0.5")
+    ap.add_argument("--min-mean", type=float, default=None,
+                    help="порог: особи с меньшей средней наградой отбрасываются")
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
     apply_config(args)
@@ -126,7 +130,9 @@ def main() -> None:
                  population=args.population, generations=args.generations,
                  budget_steps=args.budget, eval_episodes=args.episodes,
                  max_steps=args.max_steps, workers=args.workers, seed=args.seed,
-                 types=args.types)
+                 types=args.types, out_path=args.out,
+                 reward_weights=tuple(float(w) for w in args.reward_weights.split(",") if w.strip()),
+                 min_mean=args.min_mean)
 
     if args.resume:
         search = Evolution.load(args.resume)

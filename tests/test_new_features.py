@@ -91,3 +91,59 @@ def test_multienv_score():
     result = score_worker((genome, cfg))
     assert set(result["per_env"]) == {"forage", "cartpole"}
     assert "normalized" in result
+
+def test_gym_id_env():
+    env = make_env("gym:CartPole-v1", 60)
+    assert env.n_actions == 2
+    obs = env.reset(1)
+    assert obs.shape == (4,)
+
+
+def test_weighted_reward():
+    from chimera.search import WeightedReward
+    from chimera_types.core import StepResult
+
+    class _Vec:
+        n_actions = 2
+        n_states = 2
+        discrete_obs = False
+        name = "vec"
+
+        def reset(self, seed=None):
+            return np.zeros(2)
+
+        def step(self, action):
+            return StepResult(np.zeros(2), np.array([1.0, 2.0]), False, False)
+
+        def obs_to_index(self, obs):
+            return 0
+
+    env = WeightedReward(_Vec(), (0.5, 0.25))
+    assert abs(env.step(0).reward - 1.0) < 1e-9
+
+
+def test_partial_checkpoint(tmp_path):
+    from chimera.search import Evolution
+    out = tmp_path / "run.json"
+    cfg = Config(env="forage", population=2, generations=1, budget_steps=40,
+                 eval_episodes=1, max_steps=20, workers=1, seed=1,
+                 types=("qlearn",), out_path=str(out))
+    Evolution(cfg).run()
+    assert out.exists()
+    assert (tmp_path / "run.json.partial.json").exists()
+
+def test_pendulum_continuous_policy():
+    env = make_env("gym:Pendulum-v1", 40)
+    agent = make_learner("small", {}, env)
+    agent.fit(env, 40, 1)
+    action = agent.act(env.reset(2))
+    assert np.asarray(action).shape == (1,)
+
+
+def test_min_mean_constraint():
+    from chimera.search import fitness_of
+    cfg = Config(env="forage", budget_steps=40, eval_episodes=1,
+                 max_steps=20, workers=1, seed=1, min_mean=10000.0)
+    result = score_worker(({"type": "qlearn", "params": {}, "rules": []}, cfg))
+    assert result.get("violated") is True
+    assert fitness_of(result) == float("-inf")

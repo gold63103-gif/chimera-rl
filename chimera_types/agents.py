@@ -209,7 +209,8 @@ class DQNAgent(Agent):
     def _remember(self, s: np.ndarray, a: int, r: float, s2: np.ndarray, done: bool) -> None:
         self.buffer.append((s, a, r, s2, done))
         if len(self.buffer) > self.p["buffer"]:
-            self.buffer.pop(0)
+            drop = max(1, len(self.buffer) // 10)
+            del self.buffer[:drop]
 
     def _train_step(self) -> None:
         if len(self.buffer) < self.p["batch"]:
@@ -494,8 +495,9 @@ class DQNPlus(Agent):
         self.buffer.append((s, a, r, s2, done, int(n)))
         self.priorities.append(1.0)
         if len(self.buffer) > self.p["buffer"]:
-            self.buffer.pop(0)
-            self.priorities.pop(0)
+            drop = max(1, len(self.buffer) // 10)
+            del self.buffer[:drop]
+            del self.priorities[:drop]
 
     def _train_step(self) -> None:
         if len(self.buffer) < self.p["batch"]:

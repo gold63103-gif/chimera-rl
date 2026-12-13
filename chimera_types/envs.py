@@ -103,7 +103,15 @@ class GymEnvAdapter:
         spec = getattr(env, "spec", None)
         spec_id = getattr(spec, "id", "") if spec is not None else ""
         self.name = spec_id.split("-")[0].lower() if spec_id else "gym"
-        self.n_actions = int(env.action_space.n)
+        space_actions = env.action_space
+        self.continuous = not hasattr(space_actions, 'n')
+        if self.continuous:
+            self.n_actions = int(np.prod(space_actions.shape))
+            self.action_low = np.asarray(space_actions.low, dtype=float).ravel()
+            self.action_high = np.asarray(space_actions.high, dtype=float).ravel()
+            self.action_shape = tuple(space_actions.shape)
+        else:
+            self.n_actions = int(space_actions.n)
         self.discrete_obs = False
         space = env.observation_space
         shape = getattr(space, "shape", None)

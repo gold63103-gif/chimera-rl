@@ -41,7 +41,15 @@ REGISTRY = {
 }
 
 
+CONTINUOUS_HIDDEN = {"small": [32, 32], "universal": [64, 64], "large": [128, 128]}
+
+
 def make_learner(kind: str, params: dict, env, rules=None, rule_params=None, seed: int = 0):
+    if getattr(env, "continuous", False):
+        from ..continuous import make as make_continuous
+        merged = dict(params or {})
+        merged.setdefault("hidden", CONTINUOUS_HIDDEN.get(kind, [64, 64]))
+        return make_continuous(merged, env)
     if kind not in REGISTRY:
         _load_custom(kind)
     if kind not in REGISTRY:

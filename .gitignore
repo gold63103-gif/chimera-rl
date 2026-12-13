@@ -17,3 +17,4 @@ archive/
 .env
 .DS_Store
 Thumbs.db
+checkpoints/smoke*/

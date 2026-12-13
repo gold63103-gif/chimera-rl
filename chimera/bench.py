@@ -29,13 +29,23 @@ def measure(env: str, kinds: tuple[str, ...], budget: int, episodes: int,
     return table
 
 
+def _ci95(values: list[float]) -> float:
+    if len(values) < 2:
+        return 0.0
+    arr = np.asarray(values, dtype=float)
+    rng = np.random.default_rng(0)
+    means = [float(rng.choice(arr, size=len(arr), replace=True).mean()) for _ in range(500)]
+    return float((np.percentile(means, 97.5) - np.percentile(means, 2.5)) / 2.0)
+
+
 def show(title: str, table: dict) -> None:
     print("")
     print(title)
-    print("место | тип            | средняя | std")
+    print("место | тип            | средняя | std  | 95% ДИ")
     order = sorted(table.items(), key=lambda kv: kv[1]["mean"], reverse=True)
     for i, (kind, row) in enumerate(order, 1):
-        print("%5d | %-14s | %7.1f | %5.1f" % (i, kind, row["mean"], row["std"]))
+        ci = row.get("ci95", _ci95(row.get("seeds", [])))
+        print("%5d | %-14s | %7.1f | %4.1f | ±%.1f" % (i, kind, row["mean"], row["std"], ci))
 
 
 def main() -> None:
