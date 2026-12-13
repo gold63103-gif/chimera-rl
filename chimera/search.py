@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from chimera_types.core import StepResult, evaluate
+from chimera_types.core import StepResult, evaluate, evaluate_costs
 from chimera_types.envs import ForageEnv, GymEnvAdapter
 from chimera_types.rules import PARAMS as RULE_PARAMS
 from chimera_types.rules import RULES
@@ -130,6 +130,8 @@ class Config:
     lagrange_lr: float = 0.1
     ray_address: str = ""
     worker_hosts: tuple = ()
+    worker_token: str = ""
+    hard_constraints: bool = False
 
     bounds: dict = field(default_factory=lambda: {
         "epsilon": (0.02, 0.5),
@@ -290,23 +292,27 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     train_steps = env.train_steps
     env.mode = EVAL
     seeds = [1000 + i for i in range(int(spec["episodes"]))]
-    mean, std = evaluate(agent, env, seeds, int(spec["max_steps"]))
+    mean, std, cost = evaluate_costs(agent, env, seeds, int(spec["max_steps"]))
     violated = False
     limit = getattr(cfg, "min_mean", None)
     if limit is not None and float(mean) < float(limit):
         violated = True
     violations = {}
     for metric, op, value in parse_constraints(getattr(cfg, "constraints", ())):
-        current = {"mean": float(mean), "std": float(std), "steps": float(train_steps)}[metric]
+        current = {"mean": float(mean), "std": float(std),
+                   "steps": float(train_steps), "cost": float(cost)}[metric]
         over = (value - current) if op in (">=", ">") else (current - value)
         if over > 0:
             violations[metric] = float(over)
+    if violations and getattr(cfg, "hard_constraints", False):
+        violated = True
     return {"mean": float(mean), "std": float(std),
             "train_steps": int(train_steps),
             "eval_steps": int(env.eval_steps),
             "steps": int(env.steps),
             "violated": violated,
-            "violations": violations}
+            "violations": violations,
+            "cost": float(cost)}
 
 
 def parse_constraints(items) -> list[tuple[str, str, float]]:
@@ -319,7 +325,7 @@ def parse_constraints(items) -> list[tuple[str, str, float]]:
         if len(parts) != 3:
             raise ValueError("ограничение должно быть metric:op:value, получено %r" % text)
         metric, op, raw = parts
-        if metric not in ("mean", "std", "steps"):
+        if metric not in ("mean", "std", "steps", "cost"):
             raise ValueError("неизвестная метрика ограничения: %s" % metric)
         if op not in (">=", "<=", ">", "<"):
             raise ValueError("неизвестный оператор ограничения: %s" % op)
@@ -398,12 +404,15 @@ def _score_ray(genomes: list[dict], cfg: Config, on_result=None) -> list[dict]:
     return [r if r else dict(fallback) for r in results]
 
 
-def _post_score(host: str, payload: dict, timeout: float = 3600.0) -> dict:
+def _post_score(host: str, payload: dict, timeout: float = 3600.0, token: str = "") -> dict:
     import urllib.request
     url = "http://%s/score" % host
     data = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
-    request = urllib.request.Request(url, data=data,
-                                     headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    token = str(getattr(cfg, "worker_token", "") or "")
+    if token:
+        headers["X-Token"] = token
+    request = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -420,7 +429,8 @@ def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
         idx, genome = item
         host = hosts[idx % len(hosts)]
         try:
-            result = _post_score(host, {"genome": genome, "config": config_dict})
+            result = _post_score(host, {"genome": genome, "config": config_dict},
+                                 token=str(getattr(cfg, "worker_token", "") or ""))
         except Exception as exc:
             result = {"mean": NEG_INF, "std": 0.0, "train_steps": 0,
                       "eval_steps": 0, "steps": 0, "error": str(exc)}

@@ -162,3 +162,20 @@ def test_lagrange_penalty():
     plain = fitness_of(dict(score))
     penalized = fitness_of(dict(score), {"mean": 1.0})
     assert penalized < plain
+
+def test_cost_constraint():
+    cfg = Config(env="forage", budget_steps=40, eval_episodes=1,
+                 max_steps=20, workers=1, seed=1,
+                 constraints=("cost:<=:-1",))
+    result = score_worker(({"type": "qlearn", "params": {}, "rules": []}, cfg))
+    assert "cost" in result.get("violations", {})
+
+
+def test_hard_constraints():
+    from chimera.search import fitness_of
+    cfg = Config(env="forage", budget_steps=40, eval_episodes=1,
+                 max_steps=20, workers=1, seed=1,
+                 constraints=("mean:>=:10000",), hard_constraints=True)
+    result = score_worker(({"type": "qlearn", "params": {}, "rules": []}, cfg))
+    assert result.get("violated") is True
+    assert fitness_of(result) == float("-inf")

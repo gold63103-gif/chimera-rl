@@ -133,13 +133,15 @@ class GymEnvAdapter:
     def step(self, action: int) -> StepResult:
         out = self.env.step(action)
         if len(out) == 5:
-            obs, reward, terminated, truncated, _info = out
+            obs, reward, terminated, truncated, info = out
         else:
-            obs, reward, done, _info = out
+            obs, reward, done, info = out
             terminated, truncated = done, False
         self.steps += 1
         self.last_obs = np.asarray(obs, dtype=np.float32).ravel()
-        return StepResult(self.last_obs, float(reward), bool(terminated), bool(truncated) or self.steps >= self.max_steps)
+        return StepResult(self.last_obs, float(reward), bool(terminated),
+                          bool(truncated) or self.steps >= self.max_steps,
+                          dict(info or {}))
 
     def obs_to_index(self, obs: Any) -> int:
         if getattr(self, "discrete_index", False):

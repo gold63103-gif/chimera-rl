@@ -16,10 +16,16 @@ def config_from_dict(data: dict) -> Config:
     return Config(**prepared)
 
 
+TOKEN = ""
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self.path != "/score":
             self.send_error(404)
+            return
+        if TOKEN and self.headers.get("X-Token", "") != TOKEN:
+            self.send_error(401)
             return
         length = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(length) if length else b"{}"
@@ -53,7 +59,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(host: str = "0.0.0.0", port: int = 8765) -> None:
+def serve(host: str = "0.0.0.0", port: int = 8765, token: str = "") -> None:
+    global TOKEN
+    TOKEN = str(token or "")
     server = ThreadingHTTPServer((host, port), Handler)
     print("воркер слушает http://%s:%d/score" % (host, port))
     try:
@@ -66,8 +74,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Воркер распределённой оценки Chimera")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--token", default="", help="общий токен доступа")
     args = ap.parse_args()
-    serve(args.host, args.port)
+    serve(args.host, args.port, args.token)
 
 
 if __name__ == "__main__":

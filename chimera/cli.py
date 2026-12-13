@@ -131,6 +131,9 @@ def main() -> None:
     ap.add_argument("--worker-hosts", type=parse_envs, default=(),
                     help="HTTP-воркеры через запятую: host1:8765,host2:8765")
     ap.add_argument("--serve", action="store_true", help="запустить HTTP-воркер и ждать")
+    ap.add_argument("--worker-token", default="", help="общий токен HTTP-воркеров")
+    ap.add_argument("--hard-constraints", action="store_true",
+                    help="нарушение ограничения сразу отбрасывает особь")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
@@ -139,7 +142,7 @@ def main() -> None:
 
     if args.serve:
         from .worker import serve
-        serve(args.host, args.port)
+        serve(args.host, args.port, args.worker_token)
         return
 
     cfg = Config(env=args.env, envs=args.envs,
@@ -150,7 +153,9 @@ def main() -> None:
                  reward_weights=tuple(float(w) for w in args.reward_weights.split(",") if w.strip()),
                  min_mean=args.min_mean, constraints=tuple(args.constraint),
                  lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
-                 worker_hosts=args.worker_hosts)
+                 worker_hosts=args.worker_hosts,
+                 worker_token=args.worker_token,
+                 hard_constraints=args.hard_constraints)
 
     if args.resume:
         search = Evolution.load(args.resume)
