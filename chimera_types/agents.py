@@ -208,7 +208,7 @@ class DQNAgent(Agent):
 
     def _remember(self, s: np.ndarray, a: int, r: float, s2: np.ndarray, done: bool) -> None:
         self.buffer.append((s, a, r, s2, done))
-        if len(self.buffer) > self.p["buffer"]:
+        while len(self.buffer) > self.p["buffer"]:
             drop = max(1, len(self.buffer) // 10)
             del self.buffer[:drop]
 
@@ -494,7 +494,7 @@ class DQNPlus(Agent):
     def _remember(self, s, a, r, s2, done, n: int = 1) -> None:
         self.buffer.append((s, a, r, s2, done, int(n)))
         self.priorities.append(1.0)
-        if len(self.buffer) > self.p["buffer"]:
+        while len(self.buffer) > self.p["buffer"]:
             drop = max(1, len(self.buffer) // 10)
             del self.buffer[:drop]
             del self.priorities[:drop]
