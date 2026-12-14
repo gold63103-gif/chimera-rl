@@ -98,7 +98,7 @@ class ForageEnv:
 
 
 class GymEnvAdapter:
-    def __init__(self, env: Any, max_steps: int = 500):
+    def __init__(self, env: Any, max_steps: int = 500, obs_bins: int = 3):
         self.env = env
         self.max_steps = max_steps
         spec = getattr(env, "spec", None)
@@ -117,7 +117,7 @@ class GymEnvAdapter:
         space = env.observation_space
         shape = getattr(space, "shape", None)
         self.discrete_index = hasattr(space, "n") and not shape
-        self.obs_bins = 3
+        self.obs_bins = int(obs_bins)
         if self.discrete_index:
             self.n_states = int(space.n)
         else:

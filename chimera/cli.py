@@ -103,6 +103,8 @@ def main() -> None:
     ap.add_argument("--budget", type=int, default=5000, help="шагов среды на одну особь")
     ap.add_argument("--episodes", type=int, default=20, help="эпизодов на оценку")
     ap.add_argument("--max-steps", type=int, default=150)
+    ap.add_argument("--obs-bins", type=int, default=3,
+                    help="бинов дискретизации для Box-наблюдений (mountaincar и др.)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--types", type=parse_types,
@@ -150,7 +152,7 @@ def main() -> None:
     cfg = Config(env=args.env, envs=args.envs,
                  population=args.population, generations=args.generations,
                  budget_steps=args.budget, eval_episodes=args.episodes,
-                 max_steps=args.max_steps, workers=args.workers, seed=args.seed,
+                 max_steps=args.max_steps, obs_bins=args.obs_bins, workers=args.workers, seed=args.seed,
                  types=args.types, out_path=args.out,
                  reward_weights=tuple(float(w) for w in args.reward_weights.split(",") if w.strip()),
                  min_mean=args.min_mean, constraints=tuple(args.constraint),

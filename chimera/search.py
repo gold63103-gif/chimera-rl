@@ -20,12 +20,12 @@ TRAIN = "train"
 EVAL = "eval"
 
 
-def make_env(name: str, max_steps: int = 150):
+def make_env(name: str, max_steps: int = 150, obs_bins: int = 3):
     if name == "forage":
         return ForageEnv(max_steps=max_steps)
     if name.startswith("gym:"):
         import gymnasium as gym
-        return GymEnvAdapter(gym.make(name[4:]), max_steps=max_steps)
+        return GymEnvAdapter(gym.make(name[4:]), max_steps=max_steps, obs_bins=obs_bins)
     gym_names = {
         "cartpole": "CartPole-v1",
         "mountaincar": "MountainCar-v0",
@@ -34,7 +34,7 @@ def make_env(name: str, max_steps: int = 150):
     }
     if name in gym_names:
         import gymnasium as gym
-        return GymEnvAdapter(gym.make(gym_names[name]), max_steps=max_steps)
+        return GymEnvAdapter(gym.make(gym_names[name]), max_steps=max_steps, obs_bins=obs_bins)
     raise ValueError("неизвестная среда: %s (для gymnasium используйте gym:EnvId)" % name)
 
 
@@ -109,6 +109,7 @@ class Config:
     budget_steps: int = 5000
     eval_episodes: int = 20
     max_steps: int = 150
+    obs_bins: int = 3
     types: tuple[str, ...] = ("small", "universal", "large")
     keep_ratio: float = 0.6
     min_population: int = 4
@@ -282,7 +283,7 @@ def env_spec(name: str, cfg: "Config") -> dict:
 
 def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     seed_runtime(cfg.seed)
-    base_env = make_env(name, int(spec["max_steps"]))
+    base_env = make_env(name, int(spec["max_steps"]), getattr(cfg, "obs_bins", 3))
     weights = tuple(getattr(cfg, "reward_weights", ()) or ())
     if len(weights) > 1:
         base_env = WeightedReward(base_env, weights)
@@ -462,7 +463,10 @@ def score_many(genomes: list[dict], cfg: Config, workers: int,
         return _score_http(genomes, cfg, hosts, workers, on_result)
     address = str(getattr(cfg, "ray_address", "") or "")
     if address and _ray_available():
-        return _score_ray(genomes, cfg, on_result)
+        try:
+            return _score_ray(genomes, cfg, on_result)
+        except Exception as exc:
+            print("Ray недоступен (%s), считаю локальным пулом" % exc)
     jobs = [(copy.deepcopy(g), cfg) for g in genomes]
     results: list[dict | None] = [None] * len(jobs)
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:

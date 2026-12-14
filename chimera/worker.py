@@ -34,6 +34,10 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(raw or b"{}")
             cfg = config_from_dict(payload.get("config") or {})
             result = score_worker((payload.get("genome") or {}, cfg))
+            print("[worker] %s:%d оценил %s -> %.1f" % (
+                self.server.server_address[0], self.server.server_address[1],
+                (payload.get("genome") or {}).get("type", "?"),
+                float(result.get("mean", 0.0))), flush=True)
         except Exception as exc:
             result = {"mean": float("-inf"), "std": 0.0,
                       "train_steps": 0, "eval_steps": 0, "steps": 0,
