@@ -73,6 +73,19 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Обучение одной особи с чекпоинтами
+
+```
+python -m chimera.cli --env forage --budget 2000 --train-genome \
+  "{\"type\":\"qlearn\",\"params\":{\"epsilon\":0.2,\"alpha\":0.2,\"gamma\":0.9}}" \
+  --train-chunk 500 --train-out checkpoints/ind.json
+```
+
+Особь обучается чанками по `--train-chunk` шагов; после каждого чанка пишутся модель
+(`*.model` c расширением `.npz` для табличных или без него для torch) и `checkpoints/ind.json`
+с историей и метриками. Повторный запуск продолжает обучение с сохранённого места
+(`--fresh` — начать заново). Из кода: `chimera.individual.IndividualTrainer`.
+
 ## Hyperband
 
 ```

@@ -221,6 +221,16 @@ def main() -> None:
     ap.add_argument("--steps-per-round", type=int, default=500,
                     help="шагов среды на особь за раунд (PBT)")
     ap.add_argument("--resume", default="", help="продолжить с чекпоинта")
+    ap.add_argument("--train-genome", default="",
+                    help="обучить одну особь: геном JSON (файл или строка)")
+    ap.add_argument("--train-steps", type=int, default=0,
+                    help="целевое число шагов обучения особи (0 = budget)")
+    ap.add_argument("--train-chunk", type=int, default=0,
+                    help="шагов между внутренними чекпоинтами особи (0 = без дробления)")
+    ap.add_argument("--train-out", default="",
+                    help="JSON-чекпоинт особи; модель сохраняется рядом")
+    ap.add_argument("--fresh", action="store_true",
+                    help="при --train-genome начать обучение заново, не продолжая с чекпоинта")
     ap.add_argument("--envs", type=parse_envs, default=(),
                     help="оценка по нескольким средам: forage,cartpole,mountaincar")
     ap.add_argument("--config", default="", help="JSON с полями Config")
@@ -268,6 +278,35 @@ def main() -> None:
         return
 
     cfg = build_config(args)
+
+    if args.train_genome:
+        from .individual import IndividualTrainer
+        try:
+            if os.path.exists(args.train_genome):
+                with open(args.train_genome, encoding="utf-8") as fh:
+                    genome = json.load(fh)
+            else:
+                genome = json.loads(args.train_genome)
+        except (OSError, json.JSONDecodeError) as exc:
+            print("ошибка --train-genome: %s" % exc, file=sys.stderr)
+            raise SystemExit(2)
+        if not isinstance(genome, dict) or not genome.get("type"):
+            print("ошибка --train-genome: ожидается геном вида "
+                  "{\"type\": ..., \"params\": {...}}", file=sys.stderr)
+            raise SystemExit(2)
+        out = args.train_out or os.path.join(cfg.checkpoint_dir, "individual.json")
+        trainer = IndividualTrainer(genome, cfg, env_name=args.env, out=out,
+                                    chunk_steps=args.train_chunk)
+        result = trainer.train(steps=args.train_steps or None, resume=not args.fresh)
+        print("особь: %s" % genome.get("type"))
+        print("шагов обучения: %d" % result["trained_steps"])
+        mean, std = result.get("mean"), result.get("std")
+        print("оценка: mean=%s std=%s" % (
+            "%.1f" % mean if mean is not None else "нет",
+            "%.1f" % std if std is not None else "нет"))
+        print("модель:", result["model_path"])
+        print("чекпоинт:", result["checkpoint"])
+        return
 
     if args.seeds:
         if args.resume:
