@@ -3,6 +3,16 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.8.0
+
+- Hyperband поверх ASHA (`chimera.hyperband.Hyperband`): корзины `s = s_max … 0`,
+  расписание `brackets_spec()` (конфигурации, бюджеты, сколько остаётся), `rung_config()`,
+  `run()/save()/load()` с продолжением.
+- Явный контроль отсева: в каждой строке лога `eliminated`, `eliminated_types`, `kept_types`,
+  `worst_kept_fitness`, `best_eliminated_fitness`; общий журнал `eliminated`.
+- CLI: `--hyperband`, `--hb-eta`, `--hb-max-configs`; поддержка `--seeds`, `--resume`,
+  `--report`, `--export`; в таблице лога — колонки «корзина/ступень/отсеяно».
+
 ## v0.7.0
 
 - Экспорт результатов (`chimera.export`): `export_result` пишет `summary.json`,

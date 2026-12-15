@@ -73,6 +73,19 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Hyperband
+
+```
+python -m chimera.cli --env forage --types small,universal,large --hyperband \
+  --budget 4000 --hb-eta 3 --hb-max-configs 27 --out checkpoints/hb.json
+```
+
+Hyperband перебирает корзины с разными стартовыми бюджетами (`s = s_max … 0`): в корзине
+`n = ceil((s_max+1)/(s+1) * eta^s)` конфигураций, бюджет растёт в `eta` раз на ступень,
+число особей сокращается в `eta` раз. В логе для каждой ступени явно указано, сколько особей
+и каких типов отсеяно, а также порог отсева (`worst_kept_fitness` / `best_eliminated_fitness`).
+`--hb-max-configs` ограничивает размер корзины (полезно на CPU).
+
 ## Оценка на нескольких сидах
 
 ```

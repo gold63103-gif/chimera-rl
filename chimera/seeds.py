@@ -80,6 +80,9 @@ def _clean_number(value):
 
 
 def default_runner(cfg: Config, mode: str = "evolution") -> dict:
+    if mode == "hyperband":
+        from .hyperband import Hyperband
+        return Hyperband(cfg).run()
     search = ASHA(cfg) if mode == "asha" else Evolution(cfg)
     return search.run()
 

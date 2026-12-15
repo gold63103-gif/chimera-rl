@@ -173,6 +173,12 @@ def print_log(rows: list[dict]) -> None:
         for row in rows:
             print(f'{row["gen"]:>3} | {row["best"]:>6.1f} | {row["mean"]:>7.1f} | '
                   f'{row["worst"]:>6.1f} | {row["types"]:>5} | {row["best_type"]}')
+    elif "bracket" in rows[0]:
+        print("корзина | ступень | бюджет | лучший | средний | отсеяно | осталось")
+        for row in rows:
+            print(f'{row["bracket"]:>7} | {row["rung"]:>7} | {row["budget"]:>6} | '
+                  f'{row["best"]:>6.1f} | {row["mean"]:>7.1f} | '
+                  f'{row.get("eliminated", 0):>7} | {row["kept"]:>8}')
     else:
         print("бюджет | лучший | средний | оставлено")
         for row in rows:
@@ -204,6 +210,12 @@ def main() -> None:
                     default=("small", "universal", "large"))
     ap.add_argument("--out", default=os.path.join("checkpoints", "run.json"))
     ap.add_argument("--asha", action="store_true", help="режим последовательного halving")
+    ap.add_argument("--hyperband", action="store_true",
+                    help="режим Hyperband: несколько корзин с разными стартовыми бюджетами")
+    ap.add_argument("--hb-eta", type=int, default=0,
+                    help="параметр eta Hyperband (0 = eta из Config)")
+    ap.add_argument("--hb-max-configs", type=int, default=0,
+                    help="ограничить число конфигураций в корзине Hyperband (0 = по формуле)")
     ap.add_argument("--pbt", action="store_true", help="режим population based training")
     ap.add_argument("--rounds", type=int, default=6, help="раундов в режиме PBT")
     ap.add_argument("--steps-per-round", type=int, default=500,
@@ -273,7 +285,7 @@ def main() -> None:
         if not seeds:
             print("ошибка --seeds: не задано ни одного сида", file=sys.stderr)
             raise SystemExit(2)
-        mode = "asha" if args.asha else "evolution"
+        mode = "hyperband" if args.hyperband else ("asha" if args.asha else "evolution")
         summary = run_seeds(cfg, seeds, mode=mode)
         print(format_seed_summary(summary))
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
@@ -312,6 +324,11 @@ def main() -> None:
         print("")
         print("чекпоинт:", args.out)
         return
+    elif args.hyperband:
+        from .hyperband import Hyperband
+        search = Hyperband(cfg, eta=args.hb_eta or None,
+                           max_configs=args.hb_max_configs or None)
+        result = search.run()
     elif args.asha:
         search = ASHA(cfg)
         result = search.run()
@@ -337,10 +354,11 @@ def main() -> None:
         print("%8.1f | %14.1f | %+.1f" % (result["best_score"], baseline["mean"], diff))
 
     search.save(args.out)
+    run_mode = "hyperband" if args.hyperband else ("asha" if args.asha else "evolution")
     if args.report:
-        write_report(args.report, result, args, "asha" if args.asha else "evolution")
+        write_report(args.report, result, args, run_mode)
     if args.export:
-        export_result(result, args.export, "asha" if args.asha else "evolution")
+        export_result(result, args.export, run_mode)
         print("экспорт:", args.export)
     print("")
     print("чекпоинт:", args.out)

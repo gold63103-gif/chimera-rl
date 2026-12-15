@@ -713,6 +713,9 @@ class Evolution:
     @classmethod
     def load(cls, path: str) -> "Evolution":
         data = _read_json(path)
+        if data.get("mode") == "hyperband":
+            from .hyperband import Hyperband
+            return Hyperband.load(path)
         if data.get("mode") == "asha":
             return ASHA.load(path)
         fields = Config.__dataclass_fields__
