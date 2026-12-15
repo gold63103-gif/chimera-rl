@@ -130,6 +130,7 @@ class Config:
     asha_adaptive_eval: bool = True
     auto_env_spec: bool = True
     out_path: str = ""
+    cache_path: str = ""
     reward_weights: tuple = ()
     reward_plugin: str = ""
     min_mean: float | None = None
@@ -489,6 +490,15 @@ def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
 
 def score_many(genomes: list[dict], cfg: Config, workers: int,
                on_result=None) -> list[dict]:
+    cache_path = str(getattr(cfg, "cache_path", "") or "")
+    if cache_path:
+        from .cache import get_cache, score_many_cached
+        return score_many_cached(genomes, cfg, workers, get_cache(cache_path), on_result)
+    return _score_many(genomes, cfg, workers, on_result)
+
+
+def _score_many(genomes: list[dict], cfg: Config, workers: int,
+                on_result=None) -> list[dict]:
     hosts = [str(h).strip() for h in (getattr(cfg, "worker_hosts", ()) or ()) if str(h).strip()]
     if hosts:
         return _score_http(genomes, cfg, hosts, workers, on_result)

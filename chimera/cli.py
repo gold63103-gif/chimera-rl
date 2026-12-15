@@ -75,7 +75,8 @@ def build_config(args) -> Config:
         generations=args.generations, budget_steps=args.budget,
         eval_episodes=args.episodes, max_steps=args.max_steps, obs_bins=args.obs_bins,
         workers=args.workers, seed=args.seed, types=tuple(types),
-        out_path=args.out, reward_weights=reward_weights,
+        out_path=args.out, cache_path=getattr(args, "cache_path", ""),
+        reward_weights=reward_weights,
         reward_plugin=getattr(args, "reward_plugin", ""),
         min_mean=args.min_mean, constraints=tuple(args.constraint),
         lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
@@ -226,6 +227,8 @@ def main() -> None:
     ap.add_argument("--types", type=parse_types,
                     default=("small", "universal", "large"))
     ap.add_argument("--out", default=os.path.join("checkpoints", "run.json"))
+    ap.add_argument("--cache", dest="cache_path", default="",
+                    help="JSON-файл кэша оценок: одинаковые геном и конфиг не пересчитываются")
     ap.add_argument("--asha", action="store_true", help="режим последовательного halving")
     ap.add_argument("--hyperband", action="store_true",
                     help="режим Hyperband: несколько корзин с разными стартовыми бюджетами")

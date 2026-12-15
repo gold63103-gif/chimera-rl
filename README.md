@@ -73,6 +73,17 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Кэш оценок
+
+```
+python -m chimera.cli --env forage --types qlearn --generations 5 --cache checkpoints/eval_cache.json
+```
+
+`score_many` с заданным `Config.cache_path` (флаг `--cache`) берёт повторные оценки
+«геном + конфиг» из JSON-кэша (`chimera.cache.EvaluationCache`, ключ `genome_key`),
+не пересчитывая их; ошибочные оценки не кэшируются. Кэш потокобезопасен и переживает
+перезапуск процесса.
+
 ## Сравнение чекпоинтов
 
 ```

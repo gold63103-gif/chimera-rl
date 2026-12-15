@@ -1,0 +1,156 @@
+"""Кэш оценок геномов: одинаковые (геном + конфиг) повторно не пересчитываются."""
+
+import copy
+import hashlib
+import json
+import os
+import threading
+
+NEG_INF = float("-inf")
+
+
+def _canonical(value):
+    if isinstance(value, dict):
+        return {str(k): _canonical(value[k]) for k in sorted(value, key=str)}
+    if isinstance(value, (list, tuple)):
+        return [_canonical(v) for v in value]
+    return value
+
+
+def genome_key(genome: dict, cfg, env_name: str | None = None) -> str:
+    """Стабильный ключ оценки: геном + значимые поля конфига."""
+    payload = {
+        "genome": _canonical(genome),
+        "env": env_name or getattr(cfg, "env", ""),
+        "envs": list(getattr(cfg, "envs", ()) or ()),
+        "budget_steps": int(getattr(cfg, "budget_steps", 0)),
+        "eval_episodes": int(getattr(cfg, "eval_episodes", 0)),
+        "max_steps": int(getattr(cfg, "max_steps", 0)),
+        "obs_bins": int(getattr(cfg, "obs_bins", 3)),
+        "seed": int(getattr(cfg, "seed", 0)),
+        "types": list(getattr(cfg, "types", ()) or ()),
+        "reward_weights": list(getattr(cfg, "reward_weights", ()) or ()),
+        "reward_plugin": str(getattr(cfg, "reward_plugin", "") or ""),
+        "min_mean": getattr(cfg, "min_mean", None),
+        "constraints": list(getattr(cfg, "constraints", ()) or ()),
+        "hard_constraints": bool(getattr(cfg, "hard_constraints", False)),
+        "lagrange_lr": float(getattr(cfg, "lagrange_lr", 0.1) or 0.0),
+    }
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
+
+
+class EvaluationCache:
+    """Потокобезопасный кэш результатов оценки с опциональной записью в JSON-файл."""
+
+    def __init__(self, path: str | None = None):
+        self.path = path or None
+        self._data: dict[str, dict] = {}
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
+        if self.path and os.path.exists(self.path):
+            try:
+                with open(self.path, encoding="utf-8") as fh:
+                    loaded = json.load(fh)
+                if isinstance(loaded, dict):
+                    self._data = {str(k): v for k, v in loaded.items()
+                                  if isinstance(v, dict)}
+            except (OSError, json.JSONDecodeError):
+                self._data = {}
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._data)
+
+    def get(self, key: str):
+        with self._lock:
+            if key in self._data:
+                self.hits += 1
+                return copy.deepcopy(self._data[key])
+            self.misses += 1
+            return None
+
+    def put(self, key: str, result: dict) -> None:
+        with self._lock:
+            self._data[str(key)] = copy.deepcopy(result)
+            self._persist_locked()
+
+    def _persist_locked(self) -> None:
+        if not self.path:
+            return
+        try:
+            os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self._data, fh, ensure_ascii=False, default=str)
+            os.replace(tmp, self.path)
+        except OSError:
+            pass
+
+    def save(self) -> None:
+        with self._lock:
+            self._persist_locked()
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+            self.hits = 0
+            self.misses = 0
+            self._persist_locked()
+
+    def keys(self) -> list[str]:
+        with self._lock:
+            return sorted(self._data)
+
+    def stats(self) -> dict:
+        with self._lock:
+            return {"entries": len(self._data), "hits": self.hits, "misses": self.misses,
+                    "path": self.path}
+
+
+_CACHES: dict[str, EvaluationCache] = {}
+_CACHES_LOCK = threading.Lock()
+
+
+def get_cache(path: str = "") -> EvaluationCache:
+    key = str(path or "")
+    with _CACHES_LOCK:
+        if key not in _CACHES:
+            _CACHES[key] = EvaluationCache(key or None)
+        return _CACHES[key]
+
+
+def reset_caches() -> None:
+    with _CACHES_LOCK:
+        _CACHES.clear()
+
+
+def score_many_cached(genomes: list[dict], cfg, workers: int, cache: EvaluationCache,
+                      on_result=None) -> list[dict]:
+    """Оценка с кэшем: попадания берутся из кэша, промахи считаются через _score_many."""
+    from .search import _score_many
+
+    keys = [genome_key(genome, cfg) for genome in genomes]
+    results: list[dict | None] = [None] * len(genomes)
+    missing: list[tuple[int, str]] = []
+    for idx, key in enumerate(keys):
+        cached = cache.get(key)
+        if cached is not None:
+            results[idx] = cached
+            if on_result is not None:
+                on_result(idx, cached)
+        else:
+            missing.append((idx, key))
+    if missing:
+        fresh = _score_many([genomes[idx] for idx, _key in missing], cfg, workers)
+        for (idx, key), result in zip(missing, fresh):
+            if isinstance(result, dict) and not result.get("error"):
+                cache.put(key, result)
+            results[idx] = result
+            if on_result is not None:
+                on_result(idx, result)
+    cache.save()
+    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0,
+                "steps": 0, "time_sec": 0.0, "steps_per_sec": 0.0}
+    return [row if row is not None else dict(fallback) for row in results]
