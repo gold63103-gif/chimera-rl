@@ -205,6 +205,12 @@ def main() -> None:
     ap.add_argument("--log-file", default="", help="дублировать лог в файл (UTF-8)")
     ap.add_argument("--sensitivity", default="",
                     help="анализ чувствительности гиперпараметров по JSON-чекпоинту и выйти")
+    ap.add_argument("--compare", nargs="+", default=[],
+                    help="сравнить несколько JSON-чекпоинтов и выйти")
+    ap.add_argument("--compare-md", default="",
+                    help="сохранить сравнение чекпоинтов в markdown")
+    ap.add_argument("--compare-json", default="",
+                    help="сохранить сравнение чекпоинтов в JSON")
     ap.add_argument("--env", default="forage", help="forage | cartpole")
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--population", type=int, default=6)
@@ -283,6 +289,24 @@ def main() -> None:
         print("ошибка --log-file: %s" % exc, file=sys.stderr)
         raise SystemExit(2)
     logger.debug("аргументы: %s", vars(args))
+    if args.compare:
+        from .compare import (compare_checkpoints, compare_to_markdown,
+                              format_compare, write_report)
+        try:
+            report = compare_checkpoints(args.compare)
+        except ValueError as exc:
+            print("ошибка --compare: %s" % exc, file=sys.stderr)
+            raise SystemExit(2)
+        print(format_compare(report))
+        if args.compare_md:
+            write_report(args.compare_md, compare_to_markdown(report))
+            print("отчёт markdown:", args.compare_md)
+        if args.compare_json:
+            os.makedirs(os.path.dirname(args.compare_json) or ".", exist_ok=True)
+            with open(args.compare_json, "w", encoding="utf-8") as fh:
+                json.dump(report, fh, ensure_ascii=False, indent=2)
+            print("отчёт JSON:", args.compare_json)
+        return
     if args.sensitivity:
         from .sensitivity import analyze_checkpoint, format_sensitivity
         try:

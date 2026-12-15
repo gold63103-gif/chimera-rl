@@ -73,6 +73,16 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Сравнение чекпоинтов
+
+```
+python -m chimera.compare run1.json run2.json --md compare.md --json compare.json
+python -m chimera.cli --compare run1.json run2.json --compare-md compare.md
+```
+
+Сводная таблица по режимам, лучшей оценке, типу-лидеру, числу строк лога и шагам; лучший
+чекпоинт и его геном выносятся в отчёт markdown/JSON (`chimera.compare`).
+
 ## HTTP API
 
 ```

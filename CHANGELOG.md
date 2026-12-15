@@ -3,6 +3,14 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.18.0
+
+- Сравнение чекпоинтов (`chimera.compare`): `load_checkpoints`, `summarize_checkpoint`,
+  `compare_checkpoints` (рейтинг, лучший прогон, метаданные), `format_compare`,
+  `compare_to_markdown`, `write_report`; отдельный CLI `python -m chimera.compare`.
+- CLI: `--compare PATH [PATH ...]` с `--compare-md`/`--compare-json`; ошибки чтения —
+  понятные сообщения и код 2.
+
 ## v0.17.0
 
 - HTTP API на стандартном `http.server` (`chimera.server`): `POST /api/run` (или `/api/jobs`)
