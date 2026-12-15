@@ -84,6 +84,16 @@ python -m chimera.cli --env forage --types qlearn --generations 2 --population 4
 `aggregate`: `mean`, `std`, `min`, `max`, `median`, `stderr`, `ci95`, `best_seed`,
 `total_spent_steps`. Функции доступны из `chimera.seeds` (`run_seeds`, `aggregate_seed_results`).
 
+## Экспорт результатов
+
+```
+python -m chimera.cli --env forage --types qlearn --generations 2 --export checkpoints/export
+```
+
+В каталоге появляются `summary.json` (лучший тип/оценка/шаги), `best_genome.json`, `log.csv`
+и `population.csv`. Из кода: `chimera.export.export_result`, `export_checkpoint`,
+`export_multiseed`, `rows_to_csv_text`.
+
 ## Установка
 
 ```

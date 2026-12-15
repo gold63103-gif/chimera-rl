@@ -7,6 +7,7 @@ from . import __version__
 from .config_tools import (ConfigValidationError, config_template, config_to_dict,
                            dump_config, load_config_file)
 from .diagnostics import collect_diagnostics, format_diagnostics
+from .export import export_multiseed, export_result
 from .search import ASHA, Config, Evolution, score_worker
 
 _CONFIG_TO_ARGS = {
@@ -212,6 +213,8 @@ def main() -> None:
                     help="оценка по нескольким средам: forage,cartpole,mountaincar")
     ap.add_argument("--config", default="", help="JSON с полями Config")
     ap.add_argument("--report", default="", help="путь markdown-отчёта")
+    ap.add_argument("--export", default="",
+                    help="каталог экспорта: summary.json, best_genome.json, log.csv, population.csv")
     ap.add_argument("--reward-weights", default="",
                     help="веса многоцелевой награды через запятую: 1,0.5")
     ap.add_argument("--min-mean", type=float, default=None,
@@ -278,6 +281,9 @@ def main() -> None:
             json.dump(summary, fh, ensure_ascii=False, indent=2)
         if args.report:
             write_multiseed_report(args.report, summary, args, mode)
+        if args.export:
+            export_multiseed(summary, args.export)
+            print("экспорт:", args.export)
         print("")
         print("чекпоинт:", args.out)
         return
@@ -300,6 +306,9 @@ def main() -> None:
             json.dump(result, fh, ensure_ascii=False, indent=2)
         if args.report:
             write_report(args.report, result, args, "pbt")
+        if args.export:
+            export_result(result, args.export, "pbt")
+            print("экспорт:", args.export)
         print("")
         print("чекпоинт:", args.out)
         return
@@ -330,6 +339,9 @@ def main() -> None:
     search.save(args.out)
     if args.report:
         write_report(args.report, result, args, "asha" if args.asha else "evolution")
+    if args.export:
+        export_result(result, args.export, "asha" if args.asha else "evolution")
+        print("экспорт:", args.export)
     print("")
     print("чекпоинт:", args.out)
 
