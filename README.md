@@ -73,6 +73,18 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Расширенный bench
+
+```
+python -m chimera.bench --seeds 1,2,3 --out checkpoints/bench.json \
+  --out-md checkpoints/bench.md --out-csv checkpoints/bench.csv
+```
+
+Помимо таблиц по каждой среде (`forage`, `cartpole`) bench строит сводный рейтинг типов:
+нормированный балл по средам, 95% доверительный интервал бутстрапом по сидам, экспорт в
+JSON, markdown и CSV (`chimera.bench.leaderboard`, `leaderboard_to_markdown`,
+`leaderboard_to_csv`).
+
 ## Метрики эффективности
 
 Каждая оценка особи (`score_worker`) содержит `time_sec` (общее, обучение/оценка отдельно)

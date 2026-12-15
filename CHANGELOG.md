@@ -3,6 +3,15 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.11.0
+
+- Расширенный `chimera.bench`: сводный `leaderboard()` по нескольким средам с нормировкой
+  на `random`/`best`, 95% ДИ бутстрапом по сидам, `format_leaderboard()`,
+  `leaderboard_to_markdown()`, `leaderboard_to_csv()`.
+- CLI bench: `--out-md` (markdown-отчёт с таблицами по средам и сводным рейтингом),
+  `--out-csv` (CSV рейтинга); в JSON добавлены `leaderboard` и `config`.
+- `_ci95` получил параметры `samples` и `seed` (обратная совместимость сохранена).
+
 ## v0.10.0
 
 - Метрики эффективности (`chimera.metrics`): `summarize_scores` (время, шаги, steps/sec,
