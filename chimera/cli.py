@@ -75,6 +75,7 @@ def build_config(args) -> Config:
         eval_episodes=args.episodes, max_steps=args.max_steps, obs_bins=args.obs_bins,
         workers=args.workers, seed=args.seed, types=tuple(types),
         out_path=args.out, reward_weights=reward_weights,
+        reward_plugin=getattr(args, "reward_plugin", ""),
         min_mean=args.min_mean, constraints=tuple(args.constraint),
         lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
         worker_hosts=tuple(args.worker_hosts or ()), worker_token=args.worker_token,
@@ -240,6 +241,10 @@ def main() -> None:
                     help="каталог экспорта: summary.json, best_genome.json, log.csv, population.csv")
     ap.add_argument("--reward-weights", default="",
                     help="веса многоцелевой награды через запятую: 1,0.5")
+    ap.add_argument("--reward-plugin", default="",
+                    help="имя зарегистрированного плагина награды (см. --plugin)")
+    ap.add_argument("--plugin", action="append", default=[],
+                    help="python-файл плагина (регистрирует среды/награды); можно несколько")
     ap.add_argument("--min-mean", type=float, default=None,
                     help="порог: особи с меньшей средней наградой отбрасываются")
     ap.add_argument("--constraint", action="append", default=[],
@@ -272,6 +277,23 @@ def main() -> None:
         if args.dump_config not in ("-", "stdout"):
             print("конфиг сохранён:", args.dump_config)
         return
+
+    if args.plugin:
+        from .plugins import load_plugin_file
+        for plugin_path in args.plugin:
+            try:
+                load_plugin_file(plugin_path)
+            except Exception as exc:
+                print("ошибка плагина %s: %s" % (plugin_path, exc), file=sys.stderr)
+                raise SystemExit(2)
+    if args.reward_plugin:
+        from .plugins import list_rewards
+        if args.reward_plugin not in list_rewards():
+            print("ошибка --reward-plugin: неизвестный плагин награды %r "
+                  "(зарегистрированы: %s)"
+                  % (args.reward_plugin, ", ".join(list_rewards()) or "нет"),
+                  file=sys.stderr)
+            raise SystemExit(2)
 
     if args.serve:
         from .worker import serve

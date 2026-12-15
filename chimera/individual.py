@@ -54,6 +54,10 @@ class IndividualTrainer:
         weights = tuple(getattr(self.cfg, "reward_weights", ()) or ())
         if len(weights) > 1:
             env = WeightedReward(env, weights)
+        plugin = str(getattr(self.cfg, "reward_plugin", "") or "")
+        if plugin:
+            from .plugins import apply_reward_plugin
+            env = apply_reward_plugin(env, plugin)
         return env
 
     def _build_or_load(self):

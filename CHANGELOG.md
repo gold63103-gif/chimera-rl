@@ -3,6 +3,16 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.12.0
+
+- Реестр плагинов `chimera.plugins`: `register_env`/`unregister_env`/`list_envs`
+  (пользовательские среды, `make_env` находит их до ошибки «неизвестная среда»),
+  `register_reward`/`unregister_reward`/`list_rewards` (веса векторной награды и/или
+  `transform(reward, result)`), `apply_reward_plugin`, `RewardPluginEnv`, `load_plugin_file`.
+- Поле `Config.reward_plugin`, флаги CLI `--plugin PATH` (можно несколько) и `--reward-plugin NAME`;
+  плагин награды работает в `score_worker`/`score_many` и в обучении особи.
+- `PluginError` с понятными сообщениями (дубликат регистрации, неизвестный плагин награды).
+
 ## v0.11.0
 
 - Расширенный `chimera.bench`: сводный `leaderboard()` по нескольким средам с нормировкой

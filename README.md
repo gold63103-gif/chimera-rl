@@ -73,6 +73,23 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Плагины сред и наград
+
+```python
+from chimera.plugins import register_env, register_reward
+
+register_env("toy", lambda max_steps=150, obs_bins=3: MyEnv(max_steps=max_steps))
+register_reward("double", transform=lambda reward, result: float(reward) * 2.0)
+```
+
+```
+python -m chimera.cli --plugin my_plugin.py --reward-plugin double --env forage --types qlearn
+```
+
+Файл плагина подключается флагом `--plugin` и регистрирует среды/награды при импорте;
+`--env toy` использует зарегистрированную среду, `--reward-plugin` оборачивает награду
+(веса для векторной награды — `weights=(0.5, 0.25)`, постобработка — `transform(reward, result)`).
+
 ## Расширенный bench
 
 ```

@@ -84,7 +84,7 @@ def _is_number(value: Any) -> bool:
 
 def _check_field(key: str, value: Any, field_type: str, errors: list[str]) -> Any:
     if key in ("env", "checkpoint_dir", "out_path", "ray_address",
-               "worker_token", "worker_ca"):
+               "worker_token", "worker_ca", "reward_plugin"):
         if not isinstance(value, str):
             errors.append("поле %r: ожидается строка, получено %s" % (key, type(value).__name__))
             return value

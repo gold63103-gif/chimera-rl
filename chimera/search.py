@@ -37,6 +37,9 @@ def make_env(name: str, max_steps: int = 150, obs_bins: int = 3):
     if name in gym_names:
         import gymnasium as gym
         return GymEnvAdapter(gym.make(gym_names[name]), max_steps=max_steps, obs_bins=obs_bins)
+    from .plugins import build_registered_env, has_env
+    if has_env(name):
+        return build_registered_env(name, max_steps=max_steps, obs_bins=obs_bins)
     raise ValueError("неизвестная среда: %s (для gymnasium используйте gym:EnvId)" % name)
 
 
@@ -128,6 +131,7 @@ class Config:
     auto_env_spec: bool = True
     out_path: str = ""
     reward_weights: tuple = ()
+    reward_plugin: str = ""
     min_mean: float | None = None
     constraints: tuple = ()
     lagrange_lr: float = 0.1
@@ -289,6 +293,10 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     weights = tuple(getattr(cfg, "reward_weights", ()) or ())
     if len(weights) > 1:
         base_env = WeightedReward(base_env, weights)
+    reward_plugin = str(getattr(cfg, "reward_plugin", "") or "")
+    if reward_plugin:
+        from .plugins import apply_reward_plugin
+        base_env = apply_reward_plugin(base_env, reward_plugin)
     env = CountingEnv(base_env)
     agent = make_learner(genome["type"], genome.get("params", {}), env,
                          genome.get("rules"), genome.get("rule_params"), cfg.seed)
