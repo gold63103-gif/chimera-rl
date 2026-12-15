@@ -73,6 +73,18 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## План запуска и --dry-run
+
+```
+python -m chimera.cli --env forage --types qlearn --budget 2000 --seeds 1,2,3 --dry-run
+python -m chimera.cli --env forage --types qlearn --budget 2000 --plan-out plan.json
+```
+
+`seed_plan` (`chimera.plan`) детерминированно строит план: сиды, eval-сиды, оценку числа
+особей и шагов (обучение/оценка) для evolution, ASHA, Hyperband и PBT, а также отпечаток
+SHA-256 (первые 16 hex). `--dry-run` ничего не обучает и не пишет чекпоинт; `--plan-out`
+сохраняет план в JSON и при обычном запуске.
+
 ## Анализ чувствительности гиперпараметров
 
 ```

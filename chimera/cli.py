@@ -196,6 +196,9 @@ def main() -> None:
                     help="напечатать шаблон JSON-конфига и выйти")
     ap.add_argument("--dump-config", default="",
                     help="записать итоговый конфиг в JSON (или - для stdout) и выйти")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="показать детерминированный план запуска и выйти без обучения")
+    ap.add_argument("--plan-out", default="", help="сохранить план запуска в JSON")
     ap.add_argument("--sensitivity", default="",
                     help="анализ чувствительности гиперпараметров по JSON-чекпоинту и выйти")
     ap.add_argument("--env", default="forage", help="forage | cartpole")
@@ -312,6 +315,35 @@ def main() -> None:
         return
 
     cfg = build_config(args)
+
+    if args.dry_run or args.plan_out:
+        from .plan import format_plan, seed_plan
+        from .seeds import parse_seeds
+        plan_seeds = ()
+        if args.seeds:
+            try:
+                plan_seeds = parse_seeds(args.seeds)
+            except ValueError as exc:
+                print("ошибка --seeds: %s" % exc, file=sys.stderr)
+                raise SystemExit(2)
+        plan_mode = "pbt" if args.pbt else (
+            "hyperband" if args.hyperband else ("asha" if args.asha else "evolution"))
+        plan = seed_plan(cfg, mode=plan_mode, seeds=plan_seeds or None,
+                         pbt_rounds=args.rounds,
+                         pbt_steps_per_round=args.steps_per_round,
+                         hyperband_eta=args.hb_eta or None,
+                         hyperband_max_configs=args.hb_max_configs or None)
+        if args.plan_out:
+            os.makedirs(os.path.dirname(args.plan_out) or ".", exist_ok=True)
+            with open(args.plan_out, "w", encoding="utf-8") as fh:
+                json.dump(plan, fh, ensure_ascii=False, indent=2)
+        if args.dry_run:
+            print(format_plan(plan))
+            if args.plan_out:
+                print("план сохранён:", args.plan_out)
+            return
+        if args.plan_out:
+            print("план сохранён:", args.plan_out)
 
     if args.train_genome:
         from .individual import IndividualTrainer
