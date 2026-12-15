@@ -73,6 +73,18 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Запись и повтор эпизодов (play)
+
+```
+python -m chimera.play --load checkpoints/model --kind qlearn --record replay.json --record-seed 3
+python -m chimera.play --replay replay.json
+```
+
+`--record` сохраняет покадровую запись эпизода (наблюдение, действие, награда, done/truncated)
+и печатает статистику: суммарную и среднюю награду, min/max, распределение действий,
+энтропию политики и число различных наблюдений. Функции: `chimera.play.record_episode`,
+`save_replay`, `load_replay`, `replay_stats`.
+
 ## Плагины сред и наград
 
 ```python

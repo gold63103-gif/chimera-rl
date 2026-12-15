@@ -3,6 +3,13 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.13.0
+
+- `chimera.play`: запись и повтор эпизодов и статистика — `record_episode`,
+  `save_replay`, `load_replay`, `replay_stats` (награды, распределение действий,
+  энтропия, число состояний), `format_replay_stats`, `record_model`.
+- CLI play: `--record PATH` (с `--load`), `--record-seed`, `--record-steps`, `--replay PATH`.
+
 ## v0.12.0
 
 - Реестр плагинов `chimera.plugins`: `register_env`/`unregister_env`/`list_envs`

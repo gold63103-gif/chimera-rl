@@ -1,10 +1,142 @@
 ﻿import argparse
 import json
+import math
 import os
+import sys
 
 import numpy as np
 
 from .search import ASHA, Config, Evolution, make_env, score_worker
+
+
+def _jsonable(value):
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, np.floating):
+        return float(value)
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): _jsonable(v) for k, v in value.items()}
+    return value
+
+
+def record_episode(agent, env, seed: int = 0, max_steps: int = 150) -> dict:
+    """Проигрывает эпизод и записывает наблюдения, действия и награды по шагам."""
+    obs = env.reset(seed)
+    frames: list[dict] = []
+    total = 0.0
+    done = False
+    truncated = False
+    for step in range(max(int(max_steps), 1)):
+        action = agent.act(obs)
+        result = env.step(action)
+        reward = float(result.reward)
+        total += reward
+        done = bool(result.done)
+        truncated = bool(result.truncated)
+        frames.append({
+            "step": step,
+            "obs": _jsonable(obs),
+            "action": _jsonable(action),
+            "reward": reward,
+            "done": done,
+            "truncated": truncated,
+            "next_obs": _jsonable(result.obs),
+        })
+        observe = getattr(agent, "observe", None)
+        if observe is not None:
+            observe(reward)
+        obs = result.obs
+        if done or truncated:
+            break
+    return {"env": getattr(env, "name", type(env).__name__), "seed": int(seed),
+            "max_steps": int(max_steps), "steps": len(frames),
+            "total_reward": float(total), "done": done, "truncated": truncated,
+            "frames": frames}
+
+
+def save_replay(path: str, replay: dict) -> str:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(replay, fh, ensure_ascii=False, indent=2, default=str)
+    return path
+
+
+def load_replay(path: str) -> dict:
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    if not isinstance(data, dict) or "frames" not in data:
+        raise ValueError("файл %s не похож на запись эпизода (нет поля frames)" % path)
+    return data
+
+
+def replay_stats(replay: dict) -> dict:
+    """Статистика записи эпизода: награды, действия, энтропия, число состояний."""
+    frames = list(replay.get("frames") or [])
+    rewards = [float(frame.get("reward", 0.0) or 0.0) for frame in frames]
+    action_counts: dict[str, int] = {}
+    observations = set()
+    for frame in frames:
+        key = str(frame.get("action"))
+        action_counts[key] = action_counts.get(key, 0) + 1
+        observations.add(json.dumps(frame.get("obs"), ensure_ascii=False, sort_keys=True))
+    total = float(replay.get("total_reward", sum(rewards)))
+    steps = len(frames)
+    entropy = 0.0
+    if steps:
+        for count in action_counts.values():
+            p = count / steps
+            if p > 0:
+                entropy -= p * math.log(p, 2)
+    return {
+        "env": replay.get("env"),
+        "seed": replay.get("seed"),
+        "steps": steps,
+        "total_reward": total,
+        "mean_reward": (total / steps) if steps else 0.0,
+        "min_reward": min(rewards) if rewards else 0.0,
+        "max_reward": max(rewards) if rewards else 0.0,
+        "action_counts": action_counts,
+        "action_entropy": entropy,
+        "distinct_observations": len(observations),
+        "done": bool(replay.get("done", frames[-1]["done"] if frames else False)),
+    }
+
+
+def format_replay_stats(stats: dict) -> str:
+    lines = [
+        "Статистика эпизода:",
+        "  среда: %s, сид: %s" % (stats.get("env"), stats.get("seed")),
+        "  шагов: %d, суммарная награда: %.2f, средняя за шаг: %.3f"
+        % (stats.get("steps", 0), stats.get("total_reward", 0.0),
+           stats.get("mean_reward", 0.0)),
+        "  min/max награда: %.2f / %.2f" % (stats.get("min_reward", 0.0),
+                                             stats.get("max_reward", 0.0)),
+        "  действий по видам: %s" % (stats.get("action_counts") or {}),
+        "  энтропия действий: %.3f бит, различных наблюдений: %d"
+        % (stats.get("action_entropy", 0.0), stats.get("distinct_observations", 0)),
+    ]
+    return "\n".join(lines)
+
+
+def record_model(cfg: dict, path: str, kind: str | None, out: str,
+                 seed: int = 0, max_steps: int | None = None) -> dict:
+    """Загружает модель, записывает один эпизод в JSON и печатает статистику."""
+    from chimera_types.types import load_learner
+
+    name = kind or (cfg.get("types") or ["universal"])[0]
+    steps = int(max_steps or cfg.get("max_steps", 150))
+    env = make_env(cfg["env"], steps)
+    agent = load_learner(name, path, env)
+    replay = record_episode(agent, env, seed, steps)
+    save_replay(out, replay)
+    print("")
+    print(format_replay_stats(replay_stats(replay)))
+    print("запись:", out)
+    return replay
 
 
 def load_base(path: str) -> dict:
@@ -143,14 +275,36 @@ def main() -> None:
     ap.add_argument("--check-env", action="store_true")
     ap.add_argument("--load", default="", help="оценить сохранённую модель")
     ap.add_argument("--kind", default="", help="тип модели для --load")
+    ap.add_argument("--record", default="",
+                    help="записать эпизод загруженной модели (--load) в JSON и показать статистику")
+    ap.add_argument("--record-seed", type=int, default=0, help="сид записываемого эпизода")
+    ap.add_argument("--record-steps", type=int, default=0,
+                    help="лимит шагов записи (0 = max_steps из конфига)")
+    ap.add_argument("--replay", default="", help="показать статистику сохранённой записи эпизода")
     ap.add_argument("--run", action="store_true")
     args = ap.parse_args()
+
+    if args.replay:
+        try:
+            replay = load_replay(args.replay)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print("ошибка --replay: %s" % exc, file=sys.stderr)
+            raise SystemExit(2)
+        print(format_replay_stats(replay_stats(replay)))
+        return
+
+    if args.record and not args.load:
+        print("ошибка: --record требует --load (путь к сохранённой модели)", file=sys.stderr)
+        raise SystemExit(2)
 
     cfg = build_config(args)
     show(cfg)
 
     if args.load:
         evaluate_model(cfg, args.load, args.kind or None)
+        if args.record:
+            record_model(cfg, args.load, args.kind or None, args.record,
+                         seed=args.record_seed, max_steps=args.record_steps or None)
         return
 
     if args.check_env:
