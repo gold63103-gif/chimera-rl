@@ -8,8 +8,9 @@ from .config_tools import (ConfigValidationError, config_template, config_to_dic
                            dump_config, load_config_file)
 from .diagnostics import collect_diagnostics, format_diagnostics
 from .export import export_multiseed, export_result
+from .logging_utils import setup_logging
 from .metrics import format_performance, performance_summary
-from .search import ASHA, Config, Evolution, score_worker
+from .search import ASHA, Config, Evolution, make_env, score_worker
 
 _CONFIG_TO_ARGS = {
     "budget_steps": "budget",
@@ -199,6 +200,9 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true",
                     help="показать детерминированный план запуска и выйти без обучения")
     ap.add_argument("--plan-out", default="", help="сохранить план запуска в JSON")
+    ap.add_argument("--verbose", action="store_true", help="подробное логирование (DEBUG)")
+    ap.add_argument("--quiet", action="store_true", help="только ошибки в логе")
+    ap.add_argument("--log-file", default="", help="дублировать лог в файл (UTF-8)")
     ap.add_argument("--sensitivity", default="",
                     help="анализ чувствительности гиперпараметров по JSON-чекпоинту и выйти")
     ap.add_argument("--env", default="forage", help="forage | cartpole")
@@ -270,6 +274,13 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
+    try:
+        logger = setup_logging(verbose=args.verbose, quiet=args.quiet,
+                               log_file=args.log_file)
+    except OSError as exc:
+        print("ошибка --log-file: %s" % exc, file=sys.stderr)
+        raise SystemExit(2)
+    logger.debug("аргументы: %s", vars(args))
     if args.sensitivity:
         from .sensitivity import analyze_checkpoint, format_sensitivity
         try:
@@ -341,9 +352,27 @@ def main() -> None:
             print(format_plan(plan))
             if args.plan_out:
                 print("план сохранён:", args.plan_out)
+            logger.info("dry-run: режим=%s среда=%s отпечаток=%s",
+                        plan_mode, cfg.env, plan.get("digest"))
             return
         if args.plan_out:
             print("план сохранён:", args.plan_out)
+            logger.info("план сохранён: %s", args.plan_out)
+
+    env_names = list(cfg.envs or ()) or [cfg.env]
+    try:
+        for env_name in env_names:
+            make_env(env_name, max(1, min(int(cfg.max_steps), 5)), cfg.obs_bins)
+    except Exception as exc:
+        from .plugins import list_envs
+        available = ["forage", "cartpole", "mountaincar", "acrobot", "frozenlake",
+                     "gym:<EnvId>"] + list_envs()
+        print("ошибка среды: %s" % exc, file=sys.stderr)
+        print("доступные среды: %s" % ", ".join(available), file=sys.stderr)
+        raise SystemExit(2)
+    logger.debug("среды проверены: %s", ", ".join(env_names))
+    logger.info("старт: среда=%s типы=%s seed=%d бюджет=%d",
+                cfg.env, ",".join(cfg.types), cfg.seed, cfg.budget_steps)
 
     if args.train_genome:
         from .individual import IndividualTrainer
@@ -469,6 +498,8 @@ def main() -> None:
         print("экспорт:", args.export)
     print("")
     print("чекпоинт:", args.out)
+    logger.info("готово: режим=%s чекпоинт=%s лучшая оценка=%s",
+                run_mode, args.out, result.get("best_score"))
 
 
 if __name__ == "__main__":

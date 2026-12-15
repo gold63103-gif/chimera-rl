@@ -10,15 +10,18 @@ import math
 from dataclasses import fields
 from typing import Any
 
+from .errors import ConfigError
 from .search import Config, parse_constraints
 
 
-class ConfigValidationError(ValueError):
+class ConfigValidationError(ConfigError, ValueError):
     """Ошибка валидации конфигурации: хранит список сообщений."""
 
     def __init__(self, errors: list[str]):
         self.errors = list(errors)
-        super().__init__("; ".join(self.errors) if self.errors else "некорректная конфигурация")
+        ConfigError.__init__(self, "; ".join(self.errors) if self.errors
+                             else "некорректная конфигурация",
+                             hint="проверьте поля JSON-конфига (шаблон: --config-template)")
 
 
 def _jsonable(value: Any) -> Any:

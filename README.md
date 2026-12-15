@@ -73,6 +73,17 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Ошибки и логирование
+
+```
+python -m chimera.cli --env forage --types qlearn --verbose --log-file logs/run.log
+```
+
+`--verbose` включает DEBUG, `--quiet` оставляет только ошибки, `--log-file` дублирует лог в
+файл UTF-8. Неизвестная среда проверяется сразу при старте: CLI печатает «ошибка среды»,
+список доступных сред и завершается с кодом 2. Исключения (`chimera.errors.ChimeraError`,
+`ConfigError`, `CheckpointError`, `EnvError`) несут сообщение и подсказку.
+
 ## План запуска и --dry-run
 
 ```
