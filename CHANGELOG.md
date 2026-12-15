@@ -3,6 +3,16 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.17.0
+
+- HTTP API на стандартном `http.server` (`chimera.server`): `POST /api/run` (или `/api/jobs`)
+  запускает поиск в фоновом потоке (`evolution`/`asha`/`hyperband`/`pbt`), `GET /api/status?job=ID`,
+  `GET /api/jobs`, `GET /api/jobs/<id>`, `GET /health`, `GET /api/version`, `GET /api/diagnostics`,
+  HTML-страница `/` со списком задач. Ошибки конфигурации — 400 с `details`, неизвестная
+  задача — 404, запуск — 202.
+- Функции `submit_job`, `wait_for_job`, `create_server`, `serve_api`, `clear_jobs`.
+- CLI: `--api` (порт и хост из `--host`/`--port`), модуль `python -m chimera.server`.
+
 ## v0.16.0
 
 - Понятные исключения (`chimera.errors`): `ChimeraError` с подсказкой, `ConfigError`,

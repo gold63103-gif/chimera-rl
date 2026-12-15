@@ -265,6 +265,8 @@ def main() -> None:
     ap.add_argument("--worker-hosts", type=parse_envs, default=(),
                     help="HTTP-воркеры через запятую: host1:8765,host2:8765")
     ap.add_argument("--serve", action="store_true", help="запустить HTTP-воркер и ждать")
+    ap.add_argument("--api", action="store_true",
+                    help="запустить HTTP API (stdlib http.server) для запуска поиска и статуса")
     ap.add_argument("--worker-token", default="", help="общий токен HTTP-воркеров")
     ap.add_argument("--ca-file", default="", help="CA-сертификат для HTTPS-воркеров")
     ap.add_argument("--insecure-tls", action="store_true", help="не проверять сертификат")
@@ -319,6 +321,11 @@ def main() -> None:
                   % (args.reward_plugin, ", ".join(list_rewards()) or "нет"),
                   file=sys.stderr)
             raise SystemExit(2)
+
+    if args.api:
+        from .server import serve_api
+        serve_api(args.host, args.port)
+        return
 
     if args.serve:
         from .worker import serve

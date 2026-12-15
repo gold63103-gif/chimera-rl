@@ -73,6 +73,22 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## HTTP API
+
+```
+python -m chimera.server --host 127.0.0.1 --port 8765
+# или: python -m chimera.cli --api --host 127.0.0.1 --port 8765
+```
+
+Без внешних зависимостей (stdlib `http.server`). Эндпоинты:
+
+- `POST /api/run` — тело `{"config": {...поля Config...}, "mode": "evolution|asha|hyperband|pbt"}`
+  (или плоский JSON с полями Config), ответ 202 с `id` задачи;
+- `GET /api/status?job=ID` (или последняя задача) и `GET /api/jobs/<id>` — статус, лучшая
+  оценка/тип, лог, потраченные шаги, ошибка;
+- `GET /api/jobs`, `GET /health`, `GET /api/version`, `GET /api/diagnostics`;
+- `GET /` — HTML-страница со списком задач.
+
 ## Ошибки и логирование
 
 ```
