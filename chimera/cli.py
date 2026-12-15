@@ -196,6 +196,8 @@ def main() -> None:
                     help="напечатать шаблон JSON-конфига и выйти")
     ap.add_argument("--dump-config", default="",
                     help="записать итоговый конфиг в JSON (или - для stdout) и выйти")
+    ap.add_argument("--sensitivity", default="",
+                    help="анализ чувствительности гиперпараметров по JSON-чекпоинту и выйти")
     ap.add_argument("--env", default="forage", help="forage | cartpole")
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--population", type=int, default=6)
@@ -265,6 +267,15 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
+    if args.sensitivity:
+        from .sensitivity import analyze_checkpoint, format_sensitivity
+        try:
+            summary = analyze_checkpoint(args.sensitivity)
+        except (OSError, json.JSONDecodeError) as exc:
+            print("ошибка --sensitivity: %s" % exc, file=sys.stderr)
+            raise SystemExit(2)
+        print(format_sensitivity(summary))
+        return
     if args.config_template:
         dump_config("-", config_template())
         return

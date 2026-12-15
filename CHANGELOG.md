@@ -3,6 +3,14 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.14.0
+
+- Анализ чувствительности (`chimera.sensitivity`): `analyze_history` (важность гиперпараметров
+  по корреляциям Спирмена/Пирсона, лучшие значения, сравнение типов и правил),
+  `ranked_params`, `log_trend`, `analyze_checkpoint`, `format_sensitivity`.
+- CLI: `python -m chimera.cli --sensitivity checkpoints/run.json`; отдельный модуль
+  `python -m chimera.sensitivity --checkpoint ... [--json out] [--top N]`.
+
 ## v0.13.0
 
 - `chimera.play`: запись и повтор эпизодов и статистика — `record_episode`,

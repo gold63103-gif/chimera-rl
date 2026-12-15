@@ -3,7 +3,7 @@ from .core import StepResult, evaluate, run_episode
 from .envs import ForageEnv, GymEnvAdapter
 from .types import REGISTRY, make_learner
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 __all__ = [
     "StepResult", "evaluate", "run_episode",
