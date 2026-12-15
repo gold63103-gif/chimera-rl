@@ -51,6 +51,16 @@ evolution/
 Типы не «лучше/хуже» вообще, а привязаны к бюджету шагов и размеру модели: на коротком бюджете
 табличный метод успевает сойтись, на длинном и с непрерывными наблюдениями — нет.
 
+## Версия и диагностика
+
+Текущая версия пакета хранится в `pyproject.toml` и дублируется в `chimera.__version__`
+и `chimera_types.__version__` (тест проверяет их совпадение).
+
+```
+python -m chimera.cli --version   # chimera-rl X.Y.Z
+python -m chimera.cli --doctor    # python, numpy, torch, gymnasium, CUDA
+```
+
 ## Установка
 
 ```

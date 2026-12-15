@@ -3,6 +3,8 @@ import json
 import os
 import sys
 
+from . import __version__
+from .diagnostics import collect_diagnostics, format_diagnostics
 from .search import ASHA, Config, Evolution, score_worker
 
 
@@ -97,6 +99,9 @@ def print_log(rows: list[dict]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Эволюция конфигураций обучения с подкреплением")
+    ap.add_argument("--version", action="version", version="chimera-rl %s" % __version__)
+    ap.add_argument("--doctor", action="store_true",
+                    help="диагностика окружения: версии пакетов, torch/CUDA/gymnasium")
     ap.add_argument("--env", default="forage", help="forage | cartpole")
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--population", type=int, default=6)
@@ -142,6 +147,9 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
+    if args.doctor:
+        print(format_diagnostics(collect_diagnostics()))
+        return
     apply_config(args)
 
     if args.serve:
