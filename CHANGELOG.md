@@ -3,6 +3,16 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.10.0
+
+- Метрики эффективности (`chimera.metrics`): `summarize_scores` (время, шаги, steps/sec,
+  ошибки), `budget_summary` (лимит, потрачено, остаток, доля, исчерпание),
+  `performance_summary`, `format_performance`.
+- Оценка особи (`score_one`/`score_worker`) возвращает `time_sec`, `train_time_sec`,
+  `eval_time_sec`, `steps_per_sec`; лог Evolution, ASHA, Hyperband и PBT пишет
+  `genome_time_sec`, `genome_train_time_sec`, `genome_eval_time_sec`, `steps_per_sec`.
+- CLI печатает итоговую сводку «Эффективность/Бюджет» после каждого прогона.
+
 ## v0.9.0
 
 - Внутренние чекпоинты обучения особи (`chimera.individual.IndividualTrainer`,

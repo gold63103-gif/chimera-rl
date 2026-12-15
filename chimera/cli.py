@@ -8,6 +8,7 @@ from .config_tools import (ConfigValidationError, config_template, config_to_dic
                            dump_config, load_config_file)
 from .diagnostics import collect_diagnostics, format_diagnostics
 from .export import export_multiseed, export_result
+from .metrics import format_performance, performance_summary
 from .search import ASHA, Config, Evolution, score_worker
 
 _CONFIG_TO_ARGS = {
@@ -352,6 +353,7 @@ def main() -> None:
         print("")
         print("Лучший геном:", json.dumps(result["best"], ensure_ascii=False))
         print("Оценка: %.1f" % result["best_score"])
+        print(format_performance(performance_summary(result, cfg.total_budget_steps)))
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(result, fh, ensure_ascii=False, indent=2)
@@ -379,6 +381,7 @@ def main() -> None:
     print("")
     print("Лучший геном:", json.dumps(result["best"], ensure_ascii=False))
     print("Оценка: %.1f" % result["best_score"])
+    print(format_performance(performance_summary(result, cfg.total_budget_steps)))
 
     if not args.no_baseline and result["best"]:
         if args.env == "forage":

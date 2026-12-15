@@ -1,4 +1,5 @@
 import copy
+import time
 import types as _types
 
 import numpy as np
@@ -78,8 +79,11 @@ def _measure(agent, cfg: Config, seed: int, name: str) -> dict:
     env = CountingEnv(make_env(name, cfg.max_steps))
     env.mode = EVAL
     seeds = [1000 + i for i in range(cfg.eval_episodes)]
+    started = time.perf_counter()
     mean, std = evaluate(agent, env, seeds, cfg.max_steps)
-    return {"mean": float(mean), "std": float(std)}
+    elapsed = time.perf_counter() - started
+    return {"mean": float(mean), "std": float(std),
+            "eval_steps": int(env.eval_steps), "eval_time_sec": float(elapsed)}
 
 
 def _apply_params(agent, params: dict) -> None:
@@ -119,14 +123,29 @@ def run_pbt(cfg: Config, rounds: int = 6, steps_per_round: int = 500,
     best_fitness = float("-inf")
     best_score = float("-inf")
     best_std = 0.0
+    total_steps = 0
+    total_time = 0.0
 
     for rnd in range(rounds):
         seed_runtime(seed + rnd * 1000)
+        round_steps = 0
+        round_time = 0.0
         for i in range(population):
             env = CountingEnv(make_env(env_name, cfg.max_steps))
             env.mode = TRAIN
+            started = time.perf_counter()
             agents[i].fit(env, int(steps_per_round), seed + rnd * 1000 + i)
-            scores[i] = _measure(agents[i], cfg, seed + i, env_name)
+            fit_time = time.perf_counter() - started
+            measured = _measure(agents[i], cfg, seed + i, env_name)
+            measured["train_steps"] = int(env.train_steps)
+            measured["train_time_sec"] = float(fit_time)
+            measured["time_sec"] = float(fit_time + measured["eval_time_sec"])
+            measured["steps"] = measured["train_steps"] + measured["eval_steps"]
+            scores[i] = measured
+            round_steps += measured["steps"]
+            round_time += measured["time_sec"]
+        total_steps += round_steps
+        total_time += round_time
 
         fitness = [fitness_of(s) for s in scores]
         order = sorted(range(population), key=lambda idx: -fitness[idx])
@@ -138,7 +157,11 @@ def run_pbt(cfg: Config, rounds: int = 6, steps_per_round: int = 500,
             best_std = float(scores[top]["std"])
         log.append({"round": rnd + 1, "best": round(float(fitness[top]), 1),
                     "mean": round(float(np.mean(fitness)), 1),
-                    "best_type": genomes[top]["type"]})
+                    "best_type": genomes[top]["type"],
+                    "genome_steps": round_steps,
+                    "genome_time_sec": round(round_time, 6),
+                    "steps_per_sec": (round_steps / round_time) if round_time > 0 else 0.0,
+                    "spent_steps": total_steps})
 
         elite_agents = [_clone(agents[i]) for i in order[:half]]
         elite_genomes = [copy.deepcopy(genomes[i]) for i in order[:half]]
@@ -150,4 +173,5 @@ def run_pbt(cfg: Config, rounds: int = 6, steps_per_round: int = 500,
             _apply_params(agents[pos], genomes[pos]["params"])
 
     return {"best": best_genome, "best_score": best_score, "best_std": best_std,
-            "best_fitness": best_fitness, "rounds": rounds, "log": log}
+            "best_fitness": best_fitness, "rounds": rounds, "log": log,
+            "spent_steps": total_steps, "time_sec": total_time}

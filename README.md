@@ -73,6 +73,14 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Метрики эффективности
+
+Каждая оценка особи (`score_worker`) содержит `time_sec` (общее, обучение/оценка отдельно)
+и `steps_per_sec`; лог поколений/раундов дополнен `genome_time_sec` и `steps_per_sec`.
+В конце CLI печатает сводку «Эффективность/Бюджет» (`chimera.metrics.performance_summary`,
+`format_performance`, `budget_summary`) — сколько шагов потрачено из лимита
+`total_budget_steps` и с какой скоростью.
+
 ## Обучение одной особи с чекпоинтами
 
 ```

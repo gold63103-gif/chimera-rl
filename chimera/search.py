@@ -15,6 +15,8 @@ from chimera_types.rules import PARAMS as RULE_PARAMS
 from chimera_types.rules import RULES
 from chimera_types.types import make_learner
 
+from .metrics import summarize_scores
+
 NEG_INF = float("-inf")
 TRAIN = "train"
 EVAL = "eval"
@@ -291,11 +293,17 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     agent = make_learner(genome["type"], genome.get("params", {}), env,
                          genome.get("rules"), genome.get("rule_params"), cfg.seed)
     env.mode = TRAIN
+    started = time.perf_counter()
     agent.fit(env, int(spec["budget"]), cfg.seed)
+    train_time = time.perf_counter() - started
     train_steps = env.train_steps
     env.mode = EVAL
     seeds = [1000 + i for i in range(int(spec["episodes"]))]
+    started = time.perf_counter()
     mean, std, cost = evaluate_costs(agent, env, seeds, int(spec["max_steps"]))
+    eval_time = time.perf_counter() - started
+    total_time = train_time + eval_time
+    total_steps = int(env.steps)
     violated = False
     limit = getattr(cfg, "min_mean", None)
     if limit is not None and float(mean) < float(limit):
@@ -312,7 +320,11 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
     return {"mean": float(mean), "std": float(std),
             "train_steps": int(train_steps),
             "eval_steps": int(env.eval_steps),
-            "steps": int(env.steps),
+            "steps": total_steps,
+            "time_sec": float(total_time),
+            "train_time_sec": float(train_time),
+            "eval_time_sec": float(eval_time),
+            "steps_per_sec": float(total_steps / total_time) if total_time > 0 else 0.0,
             "violated": violated,
             "violations": violations,
             "cost": float(cost)}
@@ -356,16 +368,25 @@ def score_worker(args: tuple[dict, Config]) -> dict:
             out["per_env"] = per
             return out
         scored = {name: normalized(r["mean"], name) for name, r in per.items()}
+        total_steps = sum(r["steps"] for r in per.values())
+        total_time = sum(float(r.get("time_sec", 0.0) or 0.0) for r in per.values())
         return {"mean": 100.0 * float(np.mean(list(scored.values()))),
                 "std": float(np.mean([r["std"] for r in per.values()])),
                 "per_env": per,
                 "normalized": scored,
                 "train_steps": sum(r["train_steps"] for r in per.values()),
                 "eval_steps": sum(r["eval_steps"] for r in per.values()),
-                "steps": sum(r["steps"] for r in per.values())}
+                "steps": total_steps,
+                "time_sec": total_time,
+                "train_time_sec": sum(float(r.get("train_time_sec", 0.0) or 0.0)
+                                      for r in per.values()),
+                "eval_time_sec": sum(float(r.get("eval_time_sec", 0.0) or 0.0)
+                                     for r in per.values()),
+                "steps_per_sec": float(total_steps / total_time) if total_time > 0 else 0.0}
     except Exception as exc:
         return {"mean": NEG_INF, "std": 0.0,
                 "train_steps": 0, "eval_steps": 0, "steps": 0,
+                "time_sec": 0.0, "steps_per_sec": 0.0,
                 "error": "%s: %s" % (type(exc).__name__, exc)}
 
 
@@ -403,7 +424,8 @@ def _score_ray(genomes: list[dict], cfg: Config, on_result=None) -> list[dict]:
                               "eval_steps": 0, "steps": 0, "error": str(exc)}
             if on_result is not None:
                 on_result(i, results[i])
-    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0}
+    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0,
+                "time_sec": 0.0, "steps_per_sec": 0.0}
     return [r if r else dict(fallback) for r in results]
 
 
@@ -452,7 +474,8 @@ def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
 
     with ThreadPoolExecutor(max_workers=max(1, min(workers, len(jobs)))) as pool:
         list(pool.map(run, jobs))
-    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0}
+    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0,
+                "time_sec": 0.0, "steps_per_sec": 0.0}
     return [r if r else dict(fallback) for r in results]
 
 
@@ -481,7 +504,8 @@ def score_many(genomes: list[dict], cfg: Config, workers: int,
                                 "error": str(exc)}
             if on_result is not None:
                 on_result(idx, results[idx])
-    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0}
+    fallback = {"mean": NEG_INF, "std": 0.0, "train_steps": 0, "eval_steps": 0, "steps": 0,
+                "time_sec": 0.0, "steps_per_sec": 0.0}
     return [r if r else dict(fallback) for r in results]
 
 
@@ -652,6 +676,7 @@ class Evolution:
         self.population = survivors + children
         train, evaluation = _steps(scores)
         errors = sum(1 for s in scores if s.get("error"))
+        timing = summarize_scores(scores)
         self.log.append({
             "gen": len(self.log) + 1,
             "best": float(finite.max()) if finite.size else NEG_INF,
@@ -662,6 +687,10 @@ class Evolution:
             "genome_train_steps": train,
             "genome_eval_steps": evaluation,
             "genome_steps": train + evaluation,
+            "genome_time_sec": timing["time_sec"],
+            "genome_train_time_sec": timing["train_time_sec"],
+            "genome_eval_time_sec": timing["eval_time_sec"],
+            "steps_per_sec": timing["steps_per_sec"],
             "spent_train_steps": int(self.spent[TRAIN]),
             "spent_eval_steps": int(self.spent[EVAL]),
             "spent_steps": self.total_spent(),
@@ -845,6 +874,7 @@ class ASHA:
                     self.best = copy.deepcopy(self.candidates[best_idx])
                     self.best_budget = budget
 
+            timing = summarize_scores(scores)
             self.log.append({
                 "budget": budget,
                 "best": float(finite.max()) if finite.size else NEG_INF,
@@ -854,6 +884,10 @@ class ASHA:
                 "genome_train_steps": train,
                 "genome_eval_steps": evaluation,
                 "genome_steps": train + evaluation,
+                "genome_time_sec": timing["time_sec"],
+                "genome_train_time_sec": timing["train_time_sec"],
+                "genome_eval_time_sec": timing["eval_time_sec"],
+                "steps_per_sec": timing["steps_per_sec"],
                 "spent_train_steps": int(self.spent[TRAIN]),
                 "spent_eval_steps": int(self.spent[EVAL]),
                 "spent_steps": self.total_spent(),

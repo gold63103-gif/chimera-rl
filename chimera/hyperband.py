@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 
+from .metrics import summarize_scores
 from .search import (ASHA, Config, CountingEnv, EVAL, NEG_INF, TRAIN, _read_json,
                      _rng_from_state, _steps, _write_json, default_genome, fitness_of,
                      score_many)
@@ -149,6 +150,7 @@ class Hyperband:
                 "budget": budget, "count": len(dropped),
                 "types": dropped_types,
             }
+            timing = summarize_scores(scores)
             self.eliminated.append(elimination)
             self.log.append({
                 "bracket": bracket["bracket"],
@@ -166,6 +168,10 @@ class Hyperband:
                 "genome_train_steps": train,
                 "genome_eval_steps": evaluation,
                 "genome_steps": train + evaluation,
+                "genome_time_sec": timing["time_sec"],
+                "genome_train_time_sec": timing["train_time_sec"],
+                "genome_eval_time_sec": timing["eval_time_sec"],
+                "steps_per_sec": timing["steps_per_sec"],
                 "spent_train_steps": int(self.spent[TRAIN]),
                 "spent_eval_steps": int(self.spent[EVAL]),
                 "spent_steps": self.total_spent(),
