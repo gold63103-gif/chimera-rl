@@ -73,6 +73,17 @@ python -m chimera.cli --config my.json --budget 3000   # флаги CLI важн
 все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
 `budget_steps`), ключи с `_` считаются комментариями.
 
+## Оценка на нескольких сидах
+
+```
+python -m chimera.cli --env forage --types qlearn --generations 2 --population 4 \
+  --seeds 1,2,3 --out checkpoints/seeds.json --report checkpoints/seeds.md
+```
+
+Для каждого сида поиск запускается заново (свой `config.seed`), результаты сводятся в
+`aggregate`: `mean`, `std`, `min`, `max`, `median`, `stderr`, `ci95`, `best_seed`,
+`total_spent_steps`. Функции доступны из `chimera.seeds` (`run_seeds`, `aggregate_seed_results`).
+
 ## Установка
 
 ```

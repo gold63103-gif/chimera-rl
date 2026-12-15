@@ -130,6 +130,35 @@ def write_report(path: str, result: dict, args, mode: str) -> None:
         fh.write("\n".join(lines) + "\n")
 
 
+def write_multiseed_report(path: str, summary: dict, args, mode: str) -> None:
+    lines = ["# Прогон Chimera: несколько сидов", ""]
+    lines.append("| параметр | значение |")
+    lines.append("|---|---|")
+    lines.append("| режим | %s |" % mode)
+    lines.append("| среда | %s |" % (args.envs or args.env))
+    lines.append("| бюджет | %d шагов |" % args.budget)
+    lines.append("| сиды | %s |" % ", ".join(str(s) for s in summary.get("seeds", [])))
+    lines.append("")
+    lines.append("| сид | лучшая оценка | шагов |")
+    lines.append("|---|---|---|")
+    for row in summary.get("per_seed") or []:
+        score = row.get("best_score")
+        lines.append("| %s | %s | %s |" % (
+            row.get("seed"), "%.1f" % score if score is not None else "нет",
+            row.get("spent_steps", 0)))
+    agg = summary.get("aggregate") or {}
+    lines.append("")
+    if agg.get("runs"):
+        lines.append("Итого: mean=%.1f, std=%.1f, min=%.1f, max=%.1f, сидов %d."
+                     % (agg["mean"], agg["std"], agg["min"], agg["max"], agg["runs"]))
+    else:
+        lines.append("Итого: нет конечных оценок.")
+    lines.append("")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def print_log(rows: list[dict]) -> None:
     if not rows:
         return
@@ -168,6 +197,8 @@ def main() -> None:
                     help="бинов дискретизации для Box-наблюдений (mountaincar и др.)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--seeds", default="",
+                    help="несколько сидов через запятую (1,2,3): прогон на каждом и mean/std")
     ap.add_argument("--types", type=parse_types,
                     default=("small", "universal", "large"))
     ap.add_argument("--out", default=os.path.join("checkpoints", "run.json"))
@@ -222,6 +253,34 @@ def main() -> None:
         return
 
     cfg = build_config(args)
+
+    if args.seeds:
+        if args.resume:
+            print("ошибка: --seeds несовместим с --resume", file=sys.stderr)
+            raise SystemExit(2)
+        if args.pbt:
+            print("ошибка: --seeds несовместим с --pbt", file=sys.stderr)
+            raise SystemExit(2)
+        from .seeds import format_seed_summary, parse_seeds, run_seeds
+        try:
+            seeds = parse_seeds(args.seeds)
+        except ValueError as exc:
+            print("ошибка --seeds: %s" % exc, file=sys.stderr)
+            raise SystemExit(2)
+        if not seeds:
+            print("ошибка --seeds: не задано ни одного сида", file=sys.stderr)
+            raise SystemExit(2)
+        mode = "asha" if args.asha else "evolution"
+        summary = run_seeds(cfg, seeds, mode=mode)
+        print(format_seed_summary(summary))
+        os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump(summary, fh, ensure_ascii=False, indent=2)
+        if args.report:
+            write_multiseed_report(args.report, summary, args, mode)
+        print("")
+        print("чекпоинт:", args.out)
+        return
 
     if args.resume:
         search = Evolution.load(args.resume)
