@@ -61,6 +61,18 @@ python -m chimera.cli --version   # chimera-rl X.Y.Z
 python -m chimera.cli --doctor    # python, numpy, torch, gymnasium, CUDA
 ```
 
+## Конфигурация и её проверка
+
+```
+python -m chimera.cli --config-template            # шаблон JSON со всеми полями Config
+python -m chimera.cli --config my.json --dump-config effective.json
+python -m chimera.cli --config my.json --budget 3000   # флаги CLI важнее файла
+```
+
+`chimera.config_tools.validate_config` проверяет типы, границы и ограничения и сообщает
+все ошибки сразу; неизвестные ключи отклоняются с подсказкой (например, `budget` →
+`budget_steps`), ключи с `_` считаются комментариями.
+
 ## Установка
 
 ```

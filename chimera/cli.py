@@ -4,8 +4,19 @@ import os
 import sys
 
 from . import __version__
+from .config_tools import (ConfigValidationError, config_template, config_to_dict,
+                           dump_config, load_config_file)
 from .diagnostics import collect_diagnostics, format_diagnostics
 from .search import ASHA, Config, Evolution, score_worker
+
+_CONFIG_TO_ARGS = {
+    "budget_steps": "budget",
+    "eval_episodes": "episodes",
+    "out_path": "out",
+    "worker_ca": "ca_file",
+    "worker_insecure": "insecure_tls",
+    "constraints": "constraint",
+}
 
 
 def parse_types(value: str) -> tuple[str, ...]:
@@ -17,18 +28,59 @@ def parse_envs(value: str) -> tuple[str, ...]:
 
 
 def apply_config(args) -> None:
+    """Загружает и валидирует --config; флаги командной строки имеют приоритет."""
+    args._config_extra = {}
     if not args.config:
         return
-    with open(args.config, encoding="utf-8") as fh:
-        data = json.load(fh)
+    try:
+        data = load_config_file(args.config)
+    except ConfigValidationError as exc:
+        print("ошибка конфигурации %s:" % args.config, file=sys.stderr)
+        for error in exc.errors:
+            print("  - %s" % error, file=sys.stderr)
+        raise SystemExit(2)
     seen = {a.split("=")[0].lstrip("-").replace("-", "_")
             for a in sys.argv[1:] if a.startswith("--")}
     for key, value in data.items():
-        if key in seen or not hasattr(args, key):
+        if key in seen:
             continue
-        if key in ("envs", "types") and isinstance(value, list):
-            value = tuple(value)
-        setattr(args, key, value)
+        arg_name = _CONFIG_TO_ARGS.get(key, key)
+        if arg_name in seen:
+            continue
+        if hasattr(args, arg_name):
+            setattr(args, arg_name, value)
+        else:
+            args._config_extra[key] = value
+
+
+def build_config(args) -> Config:
+    """Собирает Config из аргументов CLI, --config и дополнительных полей конфига."""
+    reward_weights = args.reward_weights
+    if isinstance(reward_weights, str):
+        reward_weights = tuple(float(w) for w in reward_weights.split(",") if w.strip())
+    else:
+        reward_weights = tuple(float(w) for w in (reward_weights or ()))
+    types = args.types
+    if isinstance(types, str):
+        types = parse_types(types)
+    envs = args.envs
+    if isinstance(envs, str):
+        envs = parse_envs(envs)
+    extra = dict(getattr(args, "_config_extra", {}) or {})
+    kwargs = dict(
+        env=args.env, envs=tuple(envs or ()), population=args.population,
+        generations=args.generations, budget_steps=args.budget,
+        eval_episodes=args.episodes, max_steps=args.max_steps, obs_bins=args.obs_bins,
+        workers=args.workers, seed=args.seed, types=tuple(types),
+        out_path=args.out, reward_weights=reward_weights,
+        min_mean=args.min_mean, constraints=tuple(args.constraint),
+        lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
+        worker_hosts=tuple(args.worker_hosts or ()), worker_token=args.worker_token,
+        worker_ca=args.ca_file, worker_insecure=args.insecure_tls,
+        hard_constraints=args.hard_constraints,
+    )
+    kwargs.update(extra)
+    return Config(**kwargs)
 
 
 def write_report(path: str, result: dict, args, mode: str) -> None:
@@ -102,6 +154,10 @@ def main() -> None:
     ap.add_argument("--version", action="version", version="chimera-rl %s" % __version__)
     ap.add_argument("--doctor", action="store_true",
                     help="диагностика окружения: версии пакетов, torch/CUDA/gymnasium")
+    ap.add_argument("--config-template", action="store_true",
+                    help="напечатать шаблон JSON-конфига и выйти")
+    ap.add_argument("--dump-config", default="",
+                    help="записать итоговый конфиг в JSON (или - для stdout) и выйти")
     ap.add_argument("--env", default="forage", help="forage | cartpole")
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--population", type=int, default=6)
@@ -147,28 +203,25 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
+    if args.config_template:
+        dump_config("-", config_template())
+        return
     if args.doctor:
         print(format_diagnostics(collect_diagnostics()))
         return
     apply_config(args)
+    if args.dump_config:
+        dump_config(args.dump_config, config_to_dict(build_config(args)))
+        if args.dump_config not in ("-", "stdout"):
+            print("конфиг сохранён:", args.dump_config)
+        return
 
     if args.serve:
         from .worker import serve
         serve(args.host, args.port, args.worker_token)
         return
 
-    cfg = Config(env=args.env, envs=args.envs,
-                 population=args.population, generations=args.generations,
-                 budget_steps=args.budget, eval_episodes=args.episodes,
-                 max_steps=args.max_steps, obs_bins=args.obs_bins, workers=args.workers, seed=args.seed,
-                 types=args.types, out_path=args.out,
-                 reward_weights=tuple(float(w) for w in args.reward_weights.split(",") if w.strip()),
-                 min_mean=args.min_mean, constraints=tuple(args.constraint),
-                 lagrange_lr=args.lagrange_lr, ray_address=args.ray_address,
-                 worker_hosts=args.worker_hosts,
-                 worker_token=args.worker_token,
-                 worker_ca=args.ca_file, worker_insecure=args.insecure_tls,
-                 hard_constraints=args.hard_constraints)
+    cfg = build_config(args)
 
     if args.resume:
         search = Evolution.load(args.resume)

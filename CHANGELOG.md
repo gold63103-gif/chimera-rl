@@ -3,6 +3,17 @@
 Все версии идут шагом +0.1 от 0.4.0 до 2.0.0. Каждый релиз обратно совместим с предыдущим
 CLI/API и сопровождается тестами.
 
+## v0.5.0
+
+- Строгая валидация JSON-конфига (`chimera.config_tools.validate_config`,
+  `load_config_file`, `ConfigValidationError`): неизвестные поля с подсказкой
+  (`budget` → `budget_steps`), проверка типов, границ, `constraints`, `bounds`, `sigma`.
+- CLI: `--dump-config PATH|-` записывает итоговый конфиг (с учётом флагов CLI и `--config`),
+  `--config-template` печатает шаблон всех полей `Config`; при ошибке конфига выводится
+  список проблем и код возврата 2.
+- `--config` теперь реально применяет все поля Config, включая `budget_steps`, `eval_episodes`,
+  `keep_ratio`, `eta`, `bounds`, `sigma`; флаги командной строки имеют приоритет.
+
 ## v0.4.0
 
 - Единая версия пакета: `chimera.__version__`, `chimera_types.__version__` и `pyproject.toml`
