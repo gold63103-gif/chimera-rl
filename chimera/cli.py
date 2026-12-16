@@ -46,6 +46,16 @@ def apply_config(args) -> None:
         for error in exc.errors:
             print("  - %s" % error, file=sys.stderr)
         raise SystemExit(2)
+    if getattr(args, "strict_config", False):
+        from .search import Config
+        from .validate import validate_config_document
+        full = config_to_dict(Config(**data))
+        violations = validate_config_document(full)
+        if violations:
+            print("ошибка строгой проверки конфигурации %s:" % args.config, file=sys.stderr)
+            for v in violations:
+                print("  - %s: %s" % (v.rule_id, v.message), file=sys.stderr)
+            raise SystemExit(2)
     seen = {a.split("=")[0].lstrip("-").replace("-", "_")
             for a in sys.argv[1:] if a.startswith("--")}
     for key, value in data.items():
@@ -268,6 +278,8 @@ def main() -> None:
     ap.add_argument("--envs", type=parse_envs, default=(),
                     help="оценка по нескольким средам: forage,cartpole,mountaincar")
     ap.add_argument("--config", default="", help="JSON с полями Config")
+    ap.add_argument("--strict-config", action="store_true",
+                    help="дополнительно проверить --config по 89 правилам chimera.validate")
     ap.add_argument("--report", default="", help="путь markdown-отчёта")
     ap.add_argument("--export", default="",
                     help="каталог экспорта: summary.json, best_genome.json, log.csv, population.csv")
@@ -290,6 +302,8 @@ def main() -> None:
     ap.add_argument("--serve", action="store_true", help="запустить HTTP-воркер и ждать")
     ap.add_argument("--api", action="store_true",
                     help="запустить HTTP API (stdlib http.server) для запуска поиска и статуса")
+    ap.add_argument("--api-token", default="",
+                    help="Bearer-токен для HTTP API (или переменная CHIMERA_API_TOKEN)")
     ap.add_argument("--worker-token", default="", help="общий токен HTTP-воркеров")
     ap.add_argument("--ca-file", default="", help="CA-сертификат для HTTPS-воркеров")
     ap.add_argument("--insecure-tls", action="store_true", help="не проверять сертификат")
@@ -388,7 +402,8 @@ def main() -> None:
 
     if args.api:
         from .server import serve_api
-        serve_api(args.host, args.port)
+        serve_api(args.host, args.port,
+                  api_token=args.api_token or os.environ.get("CHIMERA_API_TOKEN", ""))
         return
 
     if args.serve:

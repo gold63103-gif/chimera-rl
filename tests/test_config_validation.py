@@ -127,3 +127,16 @@ def test_cli_config_template_flag():
     data = json.loads(result.stdout)
     assert "budget_steps" in data
     assert config_to_dict(Config())["env"] == data["env"]
+
+
+def test_cli_strict_config_valid(tmp_path):
+    cfg_path = tmp_path / "strict.json"
+    cfg_path.write_text(json.dumps({"env": "forage", "budget_steps": 30}), encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-m", "chimera.cli", "--config", str(cfg_path),
+         "--strict-config", "--dump-config", "-"],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=60, encoding="utf-8")
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["env"] == "forage"
+    assert data["budget_steps"] == 30

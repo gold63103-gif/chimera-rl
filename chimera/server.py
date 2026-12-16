@@ -13,7 +13,9 @@
 """
 
 import argparse
+import hmac
 import json
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -205,6 +207,16 @@ class ApiHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b"{}"
         return json.loads(raw.decode("utf-8") or "{}")
 
+    def _authorized(self) -> bool:
+        """Проверяет Bearer-токен, если сервер создан с api_token."""
+        token = getattr(self.server, "api_token", None)
+        if not token:
+            return True
+        header = self.headers.get("Authorization", "")
+        if not header.startswith("Bearer "):
+            return False
+        return hmac.compare_digest(header[7:].strip(), str(token))
+
     def do_GET(self) -> None:
         """Функция do_GET. Параметры: нет. Возвращает: None."""
         parsed = urlparse(self.path)
@@ -217,6 +229,9 @@ class ApiHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/version":
             self._send_json({"name": "chimera-rl", "version": __version__})
+            return
+        if path.startswith("/api/") and not self._authorized():
+            self._send_json({"error": "требуется авторизация: Bearer-токен"}, 401)
             return
         if path == "/api/diagnostics":
             from .diagnostics import collect_diagnostics
@@ -262,6 +277,9 @@ class ApiHandler(BaseHTTPRequestHandler):
         if path not in ("/api/run", "/api/jobs"):
             self._send_json({"error": "неизвестный путь: %s" % path}, 404)
             return
+        if not self._authorized():
+            self._send_json({"error": "требуется авторизация: Bearer-токен"}, 401)
+            return
         try:
             payload = self._read_json()
         except (ValueError, UnicodeDecodeError) as exc:
@@ -285,18 +303,22 @@ class ApiHandler(BaseHTTPRequestHandler):
         pass
 
 
-def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
-    """Функция create_server. Параметры: host, port. Возвращает: ThreadingHTTPServer."""
+def create_server(host: str = "127.0.0.1", port: int = 0,
+                  api_token: str | None = None) -> ThreadingHTTPServer:
+    """Создаёт HTTP-сервер API; при заданном api_token включает Bearer-аутентификацию."""
     server = ThreadingHTTPServer((host, int(port)), ApiHandler)
     server.daemon_threads = True
+    server.api_token = str(api_token or "").strip() or None
     return server
 
 
-def serve_api(host: str = "127.0.0.1", port: int = 8765) -> None:
-    """Функция serve_api. Параметры: host, port. Возвращает: None."""
-    server = create_server(host, port)
+def serve_api(host: str = "127.0.0.1", port: int = 8765,
+              api_token: str | None = None) -> None:
+    """Запускает HTTP API Chimera; api_token защищает /api/* (кроме /api/version)."""
+    server = create_server(host, port, api_token=api_token)
     actual_host, actual_port = server.server_address[0], server.server_address[1]
-    print("Chimera API слушает http://%s:%d" % (actual_host, actual_port), flush=True)
+    mode = " (Bearer-токен включён)" if getattr(server, "api_token", None) else ""
+    print("Chimera API слушает http://%s:%d%s" % (actual_host, actual_port, mode), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -310,8 +332,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="HTTP API Chimera (stdlib http.server)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--token", default=os.environ.get("CHIMERA_API_TOKEN", ""),
+                    help="Bearer-токен для /api/* (или переменная CHIMERA_API_TOKEN)")
     args = ap.parse_args()
-    serve_api(args.host, args.port)
+    serve_api(args.host, args.port, api_token=args.token)
 
 
 if __name__ == "__main__":

@@ -20,10 +20,13 @@ def _inprocess_score_many(genomes, cfg, workers, on_result=None):
     return results
 
 
-def _request(url: str, data: dict | None = None, raw: bytes | None = None):
-    headers = {"Content-Type": "application/json"}
+def _request(url: str, data: dict | None = None, raw: bytes | None = None,
+             headers: dict | None = None):
+    hdrs = {"Content-Type": "application/json"}
+    if headers:
+        hdrs.update(headers)
     body = raw if raw is not None else (json.dumps(data).encode("utf-8") if data is not None else None)
-    req = urllib.request.Request(url, data=body, headers=headers,
+    req = urllib.request.Request(url, data=body, headers=hdrs,
                                  method="POST" if body is not None else "GET")
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
@@ -154,17 +157,44 @@ def test_http_api_endpoints(monkeypatch):
         thread.join(timeout=5)
 
 
+def test_http_api_token_auth():
+    server.clear_jobs()
+    httpd = server.create_server("127.0.0.1", 0, api_token="secret-token")
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    base = "http://127.0.0.1:%d" % port
+    good = {"Authorization": "Bearer secret-token"}
+    try:
+        assert _request(base + "/health")[0] == 200
+        assert _request(base + "/api/version")[0] == 200
+        assert _request(base + "/api/jobs")[0] == 401
+        assert _request(base + "/api/jobs", headers={"Authorization": "Bearer wrong"})[0] == 401
+        assert _request(base + "/api/jobs", headers=good)[0] == 200
+        assert _request(base + "/api/status")[0] == 401
+        assert _request(base + "/api/status", headers=good)[0] == 200
+        code, data = _request(base + "/api/run", {"config": {"population": 0}})
+        assert code == 401 and "авторизация" in data["error"]
+        code, data = _request(base + "/api/run", {"config": {"population": 0}}, headers=good)
+        assert code == 400 and data["error"] == "ошибка конфигурации"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)
+
+
 def test_cli_api_flag(monkeypatch):
     from chimera.cli import main
     from chimera import server as server_module
 
     captured = {}
 
-    def fake_serve(host, port):
+    def fake_serve(host, port, api_token=None):
         captured["host"] = host
         captured["port"] = port
+        captured["api_token"] = api_token
 
     monkeypatch.setattr(server_module, "serve_api", fake_serve)
     monkeypatch.setattr("sys.argv", ["chimera", "--api", "--host", "127.0.0.1", "--port", "9999"])
     main()
-    assert captured == {"host": "127.0.0.1", "port": 9999}
+    assert captured == {"host": "127.0.0.1", "port": 9999, "api_token": ""}

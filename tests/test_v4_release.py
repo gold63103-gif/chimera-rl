@@ -14,11 +14,12 @@ from chimera.validate_v4 import RULES_V4, summary_v4
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def test_version_is_4_0_0():
-    assert chimera.__version__ == "4.0.0"
-    assert chimera_types.__version__ == "4.0.0"
+def test_version_is_at_least_4_0_0_and_consistent():
+    version = chimera.__version__
+    assert tuple(int(x) for x in version.split(".")) >= (4, 0, 0)
+    assert chimera_types.__version__ == version
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'version\s*=\s*"4\.0\.0"', text)
+    assert ('version = "%s"' % version) in text
 
 
 def test_v4_counts():

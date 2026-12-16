@@ -7,6 +7,48 @@ import os
 import threading
 
 NEG_INF = float("-inf")
+_CODE_FINGERPRINT: str | None = None
+
+
+def code_fingerprint(refresh: bool = False) -> str:
+    """Отпечаток версии пакета и исходников chimera/chimera_types.
+
+    Ключи кэша включают этот отпечаток, поэтому после изменения алгоритмов,
+    сред или настроек оценки старые записи кэша автоматически перестают
+    использоваться и не дают устаревших результатов.
+    """
+    global _CODE_FINGERPRINT
+    if _CODE_FINGERPRINT is not None and not refresh:
+        return _CODE_FINGERPRINT
+    digest = hashlib.sha256()
+    try:
+        from . import __version__ as version
+    except Exception:
+        version = "unknown"
+    digest.update(("chimera-cache-v1|" + str(version)).encode("utf-8"))
+    here = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(here)
+    roots = [here, os.path.join(project_root, "chimera_types")]
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d != "__pycache__")
+            for filename in sorted(filenames):
+                if not filename.endswith(".py"):
+                    continue
+                full = os.path.join(dirpath, filename)
+                rel = os.path.relpath(full, project_root).replace(os.sep, "/")
+                digest.update(rel.encode("utf-8"))
+                digest.update(b"\0")
+                try:
+                    with open(full, "rb") as fh:
+                        digest.update(fh.read())
+                except OSError:
+                    digest.update(b"<unreadable>")
+                digest.update(b"\0")
+    _CODE_FINGERPRINT = digest.hexdigest()[:16]
+    return _CODE_FINGERPRINT
 
 
 def _canonical(value):
@@ -22,6 +64,7 @@ def genome_key(genome: dict, cfg, env_name: str | None = None) -> str:
     """Стабильный ключ оценки: геном + значимые поля конфига."""
     payload = {
         "genome": _canonical(genome),
+        "code_fingerprint": code_fingerprint(),
         "env": env_name or getattr(cfg, "env", ""),
         "envs": list(getattr(cfg, "envs", ()) or ()),
         "budget_steps": int(getattr(cfg, "budget_steps", 0)),

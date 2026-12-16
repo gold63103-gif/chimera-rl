@@ -23,6 +23,20 @@ def _inprocess_score_many(genomes, cfg, workers, on_result=None):
     return results
 
 
+def test_code_fingerprint_is_stable_hex_and_affects_key(monkeypatch):
+    import chimera.cache as cache_mod
+    fp = cache_mod.code_fingerprint(refresh=True)
+    assert len(fp) == 16
+    assert all(ch in "0123456789abcdef" for ch in fp)
+    assert cache_mod.code_fingerprint() == fp
+    cfg = _cfg()
+    genome = {"type": "qlearn", "params": {"epsilon": 0.2}}
+    key_before = genome_key(genome, cfg)
+    monkeypatch.setattr(cache_mod, "code_fingerprint", lambda refresh=False: "0123456789abcdef")
+    key_after = genome_key(genome, cfg)
+    assert key_before != key_after
+
+
 def test_genome_key_is_stable_and_sensitive():
     cfg = _cfg()
     g1 = {"type": "qlearn", "params": {"epsilon": 0.2, "alpha": 0.1}}
