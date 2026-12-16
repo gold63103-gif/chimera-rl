@@ -1,4 +1,6 @@
-﻿import argparse
+"""Запуск, запись и повтор эпизодов обученной особи."""
+
+import argparse
 import json
 import math
 import os
@@ -10,6 +12,7 @@ from .search import ASHA, Config, Evolution, make_env, score_worker
 
 
 def _jsonable(value):
+    """Внутренний помощник _jsonable. Параметры: value. Возвращает: результат."""
     if isinstance(value, np.ndarray):
         return value.tolist()
     if isinstance(value, np.integer):
@@ -59,6 +62,7 @@ def record_episode(agent, env, seed: int = 0, max_steps: int = 150) -> dict:
 
 
 def save_replay(path: str, replay: dict) -> str:
+    """Функция save_replay. Параметры: path, replay. Возвращает: str."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(replay, fh, ensure_ascii=False, indent=2, default=str)
@@ -66,6 +70,7 @@ def save_replay(path: str, replay: dict) -> str:
 
 
 def load_replay(path: str) -> dict:
+    """Функция load_replay. Параметры: path. Возвращает: dict."""
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
     if not isinstance(data, dict) or "frames" not in data:
@@ -107,6 +112,7 @@ def replay_stats(replay: dict) -> dict:
 
 
 def format_replay_stats(stats: dict) -> str:
+    """Функция format_replay_stats. Параметры: stats. Возвращает: str."""
     lines = [
         "Статистика эпизода:",
         "  среда: %s, сид: %s" % (stats.get("env"), stats.get("seed")),
@@ -140,6 +146,7 @@ def record_model(cfg: dict, path: str, kind: str | None, out: str,
 
 
 def load_base(path: str) -> dict:
+    """Функция load_base. Параметры: path. Возвращает: dict."""
     if path and os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -147,6 +154,7 @@ def load_base(path: str) -> dict:
 
 
 def parse_value(value: str):
+    """Функция parse_value. Параметры: value. Возвращает: результат."""
     try:
         return float(value) if "." in value else int(value)
     except ValueError:
@@ -154,6 +162,7 @@ def parse_value(value: str):
 
 
 def parse_params(value: str) -> dict:
+    """Функция parse_params. Параметры: value. Возвращает: dict."""
     out = {}
     if not value:
         return out
@@ -166,6 +175,7 @@ def parse_params(value: str) -> dict:
 
 
 def build_config(args) -> dict:
+    """Функция build_config. Параметры: args. Возвращает: dict."""
     cfg = load_base(args.config)
     overrides = {
         "env": args.env,
@@ -189,6 +199,7 @@ def build_config(args) -> dict:
 
 
 def show(cfg: dict) -> None:
+    """Функция show. Параметры: cfg. Возвращает: None."""
     print("Конфиг теста:")
     order = ["env", "types", "generations", "population", "budget_steps", "eval_episodes",
              "max_steps", "workers", "seed", "asha", "params"]
@@ -200,6 +211,7 @@ def show(cfg: dict) -> None:
 
 
 def check_env(cfg: dict) -> None:
+    """Функция check_env. Параметры: cfg. Возвращает: None."""
     env = make_env(cfg["env"], int(cfg.get("max_steps", 150)))
     obs = env.reset(int(cfg.get("seed", 1)))
     state = np.asarray(obs)
@@ -213,6 +225,7 @@ def check_env(cfg: dict) -> None:
 
 
 def evaluate_model(cfg: dict, path: str, kind: str | None = None) -> None:
+    """Функция evaluate_model. Параметры: cfg, path, kind. Возвращает: None."""
     from chimera_types.core import evaluate
     from chimera_types.types import load_learner
 
@@ -231,6 +244,7 @@ def evaluate_model(cfg: dict, path: str, kind: str | None = None) -> None:
 
 
 def run(cfg: dict) -> None:
+    """Функция run. Параметры: cfg. Возвращает: None."""
     params = cfg.get("params") or {}
     types = list(cfg.get("types") or ["small", "universal"])
     config = Config(env=cfg["env"], population=int(cfg.get("population", 4)),
@@ -259,6 +273,7 @@ def run(cfg: dict) -> None:
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Ручная настройка и запуск Chimera")
     ap.add_argument("--config", default=os.path.join("chimera", "configs", "forage.json"))
     ap.add_argument("--env")

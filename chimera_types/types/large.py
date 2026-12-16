@@ -19,6 +19,7 @@ FORMAT = "chimera-large-v1"
 
 
 def _torch():
+    """Внутренний помощник _torch. Параметры: нет. Возвращает: результат."""
     import torch  # noqa: PLC0415 — ленивый импорт, как в agents.py
 
     return torch
@@ -28,6 +29,7 @@ class _RunningStats:
     """По-размерная нормализация наблюдений (для непрерывных сред)."""
 
     def __init__(self, dim: int, clip: float = 10.0, eps: float = 1e-2):
+        """Внутренний помощник __init__. Параметры: dim, clip, eps. Возвращает: результат."""
         self.mean = np.zeros(dim, dtype=np.float64)
         self.var = np.ones(dim, dtype=np.float64)
         self.count = 1.0
@@ -35,6 +37,7 @@ class _RunningStats:
         self.eps = float(eps)
 
     def update(self, batch: np.ndarray) -> None:
+        """Функция update. Параметры: batch. Возвращает: None."""
         batch = np.asarray(batch, dtype=np.float64)
         if batch.ndim == 1:
             batch = batch[None, :]
@@ -51,15 +54,18 @@ class _RunningStats:
         self.count = total
 
     def normalize(self, x: np.ndarray) -> np.ndarray:
+        """Функция normalize. Параметры: x. Возвращает: np.ndarray."""
         out = (np.asarray(x, dtype=np.float32) - self.mean.astype(np.float32)) / \
               np.sqrt(self.var.astype(np.float32) + self.eps)
         return np.clip(out, -self.clip, self.clip).astype(np.float32)
 
     def state(self) -> dict:
+        """Функция state. Параметры: нет. Возвращает: dict."""
         return {"mean": self.mean, "var": self.var, "count": self.count,
                 "clip": self.clip, "eps": self.eps}
 
     def load_state(self, data: dict) -> None:
+        """Функция load_state. Параметры: data. Возвращает: None."""
         self.mean = np.asarray(data["mean"], dtype=np.float64)
         self.var = np.asarray(data["var"], dtype=np.float64)
         self.count = float(data.get("count", 1.0))
@@ -72,6 +78,7 @@ class LargeLearner:
 
     def __init__(self, obs_dim: int, n_actions: int, params: dict, index_fn=None,
                  discrete: bool = False):
+        """Внутренний помощник __init__. Параметры: obs_dim, n_actions, params, index_fn, discrete. Возвращает: результат."""
         torch = _torch()
         nn = torch.nn
 
@@ -126,7 +133,9 @@ class LargeLearner:
         self.hidden_mult = self.p["hidden_mult"]
 
         class ResBlock(nn.Module):
+            """Класс ResBlock. Наследует: nn.Module."""
             def __init__(self, dim: int, mult: int):
+                """Внутренний помощник __init__. Параметры: dim, mult. Возвращает: результат."""
                 super().__init__()
                 self.norm = nn.LayerNorm(dim)
                 self.l1 = nn.Linear(dim, dim * mult)
@@ -134,12 +143,15 @@ class LargeLearner:
                 self.act = nn.SiLU()
 
             def forward(self, x):
+                """Функция forward. Параметры: x. Возвращает: результат."""
                 h = self.norm(x)
                 h = self.l2(self.act(self.l1(h)))
                 return x + h
 
         class Net(nn.Module):
+            """Класс Net. Наследует: nn.Module."""
             def __init__(self, in_dim: int, width: int, blocks: int, mult: int, out_dim: int):
+                """Внутренний помощник __init__. Параметры: in_dim, width, blocks, mult, out_dim. Возвращает: результат."""
                 super().__init__()
                 self.inp = nn.Linear(in_dim, width)
                 self.body = nn.ModuleList([ResBlock(width, mult) for _ in range(blocks)])
@@ -149,6 +161,7 @@ class LargeLearner:
                 self.use_checkpoint = False
 
             def forward(self, x):
+                """Функция forward. Параметры: x. Возвращает: результат."""
                 torch_ = _torch()
                 h = self.inp(x)
                 for block in self.body:
@@ -195,6 +208,7 @@ class LargeLearner:
 
     # ------------------------------------------------------------------ память
     def _pick_device(self):
+        """Внутренний помощник _pick_device. Параметры: нет. Возвращает: результат."""
         torch = self.torch
         want = self.p["device"]
         if want == "cpu":
@@ -209,6 +223,7 @@ class LargeLearner:
         return torch.device("cpu")
 
     def _memory_budget(self) -> dict:
+        """Внутренний помощник _memory_budget. Параметры: нет. Возвращает: dict."""
         torch = self.torch
         info = {"device": str(self.device), "activation_mb": 0.0, "free_vram_mb": None}
         if self.device.type == "cuda":
@@ -222,6 +237,7 @@ class LargeLearner:
         return info
 
     def _width_for_params(self, target: int) -> int:
+        """Внутренний помощник _width_for_params. Параметры: target. Возвращает: int."""
         per_width = self.obs_dim + self.n_actions + 1 + 3
         per_sq = 2 * self.p["hidden_mult"] * self.p["blocks"]
         width = int(math.sqrt(max(target, 1) / max(1, per_sq)))
@@ -237,6 +253,7 @@ class LargeLearner:
         return width
 
     def _params_for_width(self, width: int) -> int:
+        """Внутренний помощник _params_for_width. Параметры: width. Возвращает: int."""
         m = self.p["hidden_mult"]
         total = self.obs_dim * width + width
         total += self.p["blocks"] * (2 * width * width * m + 2 * width + 2 * width * m)
@@ -262,12 +279,14 @@ class LargeLearner:
         return None
 
     def _autocast(self):
+        """Внутренний помощник _autocast. Параметры: нет. Возвращает: результат."""
         torch = self.torch
         if not self.use_amp:
             return torch.autocast(device_type=self.device.type, enabled=False)
         return torch.autocast(device_type=self.device.type, dtype=self.amp_dtype)
 
     def _plan_micro_batch(self, minibatch: int) -> int:
+        """Внутренний помощник _plan_micro_batch. Параметры: minibatch. Возвращает: int."""
         if self.micro_batch_override():
             return max(1, min(minibatch, self.micro_batch_override()))
         per_sample = max(1, self.width * max(1, self.blocks) * 16)
@@ -276,6 +295,7 @@ class LargeLearner:
         return max(8, min(minibatch, micro))
 
     def micro_batch_override(self) -> int:
+        """Функция micro_batch_override. Параметры: нет. Возвращает: int."""
         return int(self.p["micro_batch"])
 
     # ---------------------------------------------------------------- батчи
@@ -303,6 +323,7 @@ class LargeLearner:
 
     # ------------------------------------------------------------- кодирование
     def _encode(self, obs: Any) -> np.ndarray:
+        """Внутренний помощник _encode. Параметры: obs. Возвращает: np.ndarray."""
         if self.index_fn is not None:
             vec = np.zeros(self.obs_dim, dtype=np.float32)
             idx = int(self.index_fn(obs))
@@ -317,6 +338,7 @@ class LargeLearner:
         return arr[: self.obs_dim]
 
     def _obs_tensor(self, batch: np.ndarray):
+        """Внутренний помощник _obs_tensor. Параметры: batch. Возвращает: результат."""
         torch = self.torch
         arr = np.asarray(batch, dtype=np.float32)
         if self.norm_stats is not None:
@@ -325,6 +347,7 @@ class LargeLearner:
 
     # ------------------------------------------------------------------- act
     def act(self, obs: Any) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         torch = self.torch
         self.net.eval()
         with torch.no_grad(), self._autocast():
@@ -335,6 +358,7 @@ class LargeLearner:
 
     # ------------------------------------------------------------------- fit
     def fit(self, env: Any, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         torch = self.torch
         steps = max(1, int(steps))
         torch.manual_seed(seed)
@@ -420,6 +444,7 @@ class LargeLearner:
 
     # ---------------------------------------------------------------- update
     def _update(self, buf: dict, plan: dict) -> None:
+        """Внутренний помощник _update. Параметры: buf, plan. Возвращает: None."""
         torch = self.torch
         gamma, lam = self.p["gamma"], self.p["lam"]
         rew = np.asarray(buf["rew"], dtype=np.float32)
@@ -539,6 +564,7 @@ class LargeLearner:
 
     # ------------------------------------------------------------- чекпоинты
     def config(self) -> dict:
+        """Функция config. Параметры: нет. Возвращает: dict."""
         return {"format": FORMAT, "obs_dim": self.obs_dim, "n_actions": self.n_actions,
                 "discrete": self.discrete,
                 "arch": {"width": self.width, "blocks": self.blocks,
@@ -546,6 +572,7 @@ class LargeLearner:
                 "params": dict(self.p), "total_params": self.total_params}
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         torch = self.torch
         folder = os.path.dirname(os.path.abspath(path))
         if folder:
@@ -568,6 +595,7 @@ class LargeLearner:
     @classmethod
     def load(cls, path: str, env: Any = None, index_fn=None,
              map_location: str = "cpu", **overrides) -> "LargeLearner":
+        """Функция load. Параметры: path, env, index_fn, map_location, **overrides. Возвращает: 'LargeLearner'."""
         torch = _torch()
         ckpt = torch.load(path, map_location=map_location, weights_only=False)
         if not isinstance(ckpt, dict) or "model" not in ckpt:
@@ -614,6 +642,7 @@ class LargeLearner:
 
 
 def make(params: dict, env):
+    """Функция make. Параметры: params, env. Возвращает: результат."""
     obs_dim = int(getattr(env, "n_states", 0)) or 1
     discrete = bool(getattr(env, "discrete_obs", False))
     index_fn = env.obs_to_index if discrete else None
@@ -621,4 +650,5 @@ def make(params: dict, env):
 
 
 def load(path: str, env=None, **kwargs) -> LargeLearner:
+    """Функция load. Параметры: path, env, **kwargs. Возвращает: LargeLearner."""
     return LargeLearner.load(path, env=env, **kwargs)

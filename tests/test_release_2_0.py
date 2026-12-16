@@ -24,10 +24,12 @@ NEW_MODULES = [
 
 
 def test_release_2_0_versions():
-    assert chimera.__version__ == "2.0.0"
-    assert chimera_types.__version__ == "2.0.0"
+    # Проверка преемственности: версия не ниже 2.0.0 и совпадает во всех местах.
+    version = chimera.__version__
+    assert tuple(int(x) for x in version.split(".")) >= (2, 0, 0)
+    assert chimera_types.__version__ == version
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version = "2.0.0"' in text
+    assert ('version = "%s"' % version) in text
 
 
 def test_changelog_lists_all_17_releases():
@@ -70,7 +72,7 @@ def test_cli_help_lists_key_flags():
 
 def test_all_docs_updated():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "2.0.0" in readme
+    assert "3.0.0" in readme
     assert "CHANGELOG.md" in readme
     instruction = (ROOT / "ИНСТРУКЦИЯ.md").read_text(encoding="utf-8")
-    assert "2.0.0" in instruction
+    assert "3.0.0" in instruction

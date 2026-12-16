@@ -10,6 +10,7 @@ NEG_INF = float("-inf")
 
 
 def _canonical(value):
+    """Внутренний помощник _canonical. Параметры: value. Возвращает: результат."""
     if isinstance(value, dict):
         return {str(k): _canonical(value[k]) for k in sorted(value, key=str)}
     if isinstance(value, (list, tuple)):
@@ -44,6 +45,7 @@ class EvaluationCache:
     """Потокобезопасный кэш результатов оценки с опциональной записью в JSON-файл."""
 
     def __init__(self, path: str | None = None):
+        """Внутренний помощник __init__. Параметры: path. Возвращает: результат."""
         self.path = path or None
         self._data: dict[str, dict] = {}
         self._lock = threading.Lock()
@@ -60,10 +62,12 @@ class EvaluationCache:
                 self._data = {}
 
     def __len__(self) -> int:
+        """Внутренний помощник __len__. Параметры: нет. Возвращает: int."""
         with self._lock:
             return len(self._data)
 
     def get(self, key: str):
+        """Функция get. Параметры: key. Возвращает: результат."""
         with self._lock:
             if key in self._data:
                 self.hits += 1
@@ -72,11 +76,13 @@ class EvaluationCache:
             return None
 
     def put(self, key: str, result: dict) -> None:
+        """Функция put. Параметры: key, result. Возвращает: None."""
         with self._lock:
             self._data[str(key)] = copy.deepcopy(result)
             self._persist_locked()
 
     def _persist_locked(self) -> None:
+        """Внутренний помощник _persist_locked. Параметры: нет. Возвращает: None."""
         if not self.path:
             return
         try:
@@ -89,10 +95,12 @@ class EvaluationCache:
             pass
 
     def save(self) -> None:
+        """Функция save. Параметры: нет. Возвращает: None."""
         with self._lock:
             self._persist_locked()
 
     def clear(self) -> None:
+        """Функция clear. Параметры: нет. Возвращает: None."""
         with self._lock:
             self._data.clear()
             self.hits = 0
@@ -100,10 +108,12 @@ class EvaluationCache:
             self._persist_locked()
 
     def keys(self) -> list[str]:
+        """Функция keys. Параметры: нет. Возвращает: list[str]."""
         with self._lock:
             return sorted(self._data)
 
     def stats(self) -> dict:
+        """Функция stats. Параметры: нет. Возвращает: dict."""
         with self._lock:
             return {"entries": len(self._data), "hits": self.hits, "misses": self.misses,
                     "path": self.path}
@@ -114,6 +124,7 @@ _CACHES_LOCK = threading.Lock()
 
 
 def get_cache(path: str = "") -> EvaluationCache:
+    """Функция get_cache. Параметры: path. Возвращает: EvaluationCache."""
     key = str(path or "")
     with _CACHES_LOCK:
         if key not in _CACHES:
@@ -122,6 +133,7 @@ def get_cache(path: str = "") -> EvaluationCache:
 
 
 def reset_caches() -> None:
+    """Функция reset_caches. Параметры: нет. Возвращает: None."""
     with _CACHES_LOCK:
         _CACHES.clear()
 

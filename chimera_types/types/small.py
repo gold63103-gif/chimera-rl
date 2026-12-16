@@ -1,3 +1,5 @@
+"""Тип обучения small: табличный Sarsa(lambda)."""
+
 import numpy as np
 
 
@@ -28,6 +30,7 @@ class SmallLearner:
     """
 
     def __init__(self, params: dict, env):
+        """Внутренний помощник __init__. Параметры: params, env. Возвращает: результат."""
         p = dict(_DEFAULTS)
         p.update({k: float(v) for k, v in (params or {}).items() if k in _DEFAULTS})
         self.p = p
@@ -41,6 +44,7 @@ class SmallLearner:
         self.traj: list[tuple[int, int, float, int, bool]] = []
 
     def _row(self, obs) -> tuple[int, np.ndarray]:
+        """Внутренний помощник _row. Параметры: obs. Возвращает: tuple[int, np.ndarray]."""
         idx = self.index(obs)
         row = self.Q.get(idx)
         if row is None:
@@ -50,6 +54,7 @@ class SmallLearner:
         return idx, row
 
     def _trace(self, idx: int) -> np.ndarray:
+        """Внутренний помощник _trace. Параметры: idx. Возвращает: np.ndarray."""
         tr = self.E.get(idx)
         if tr is None:
             tr = np.zeros(self.n_actions, dtype=np.float64)
@@ -57,15 +62,18 @@ class SmallLearner:
         return tr
 
     def _policy_value(self, row: np.ndarray, eps: float) -> float:
+        """Внутренний помощник _policy_value. Параметры: row, eps. Возвращает: float."""
         return float((1.0 - eps) * row.max() + eps * row.mean())
 
     def _scale(self, reward: float) -> float:
+        """Внутренний помощник _scale. Параметры: reward. Возвращает: float."""
         if self.p["norm"] <= 0:
             return reward
         self.rms = float(np.sqrt(0.98 * self.rms * self.rms + 0.02 * reward * reward))
         return reward / max(self.rms, 1e-6)
 
     def _act(self, row: np.ndarray, eps: float, rng, last: int = -1) -> int:
+        """Внутренний помощник _act. Параметры: row, eps, rng, last. Возвращает: int."""
         if eps > 0 and rng.random() < eps:
             return int(rng.integers(0, self.n_actions))
         scores = row
@@ -81,6 +89,7 @@ class SmallLearner:
         return int(ties[int(rng.integers(0, ties.size))])
 
     def act(self, obs) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         _, row = self._row(obs)
         action = self._act(row, 0.0, np.random.default_rng(0), self.last_action)
         self.last_action = action
@@ -88,6 +97,7 @@ class SmallLearner:
 
     def _learn(self, s: int, a: int, scaled: float, s2: int, done: bool,
                a2: int, eps2: float) -> None:
+        """Внутренний помощник _learn. Параметры: s, a, scaled, s2, done, a2, eps2. Возвращает: None."""
         p = self.p
         gamma = p["gamma"]
         q = self.Q[s]
@@ -120,6 +130,7 @@ class SmallLearner:
             self.E.clear()
 
     def _replay_step(self, rng) -> None:
+        """Внутренний помощник _replay_step. Параметры: rng. Возвращает: None."""
         buf = self.traj
         if not buf:
             return
@@ -132,6 +143,7 @@ class SmallLearner:
         row[a] += self.p["alpha"] * self.p["replay_alpha"] * (target - row[a])
 
     def fit(self, env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         p = self.p
         rng = np.random.default_rng(seed * 7 + 1)
         eps0 = p["epsilon"]
@@ -168,9 +180,11 @@ class SmallLearner:
             episode += 1
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         np.savez(path, **{("q_%d" % k): v for k, v in self.Q.items()})
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         try:
             data = np.load(path, allow_pickle=False)
         except FileNotFoundError:
@@ -182,6 +196,7 @@ class SmallLearner:
 
 
 def make(params: dict, env):
+    """Функция make. Параметры: params, env. Возвращает: результат."""
     if not getattr(env, "discrete_obs", False):
         from . import universal
         return universal.make(params, env)

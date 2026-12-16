@@ -1,4 +1,6 @@
-﻿import argparse
+"""Бенчмарк и рейтинг типов обучения Chimera."""
+
+import argparse
 import csv
 import io
 import os
@@ -14,6 +16,7 @@ DEEP_TYPES = ("universal", "large")
 
 def measure(env: str, kinds: tuple[str, ...], budget: int, episodes: int,
             seeds: list[int], workers: int, max_steps: int) -> dict:
+    """Функция measure. Параметры: env, kinds, budget, episodes, seeds, workers, max_steps. Возвращает: dict."""
     table = {}
     for kind in kinds:
         values = []
@@ -32,6 +35,7 @@ def measure(env: str, kinds: tuple[str, ...], budget: int, episodes: int,
 
 
 def _ci95(values: list[float], samples: int = 500, seed: int = 0) -> float:
+    """Внутренний помощник _ci95. Параметры: values, samples, seed. Возвращает: float."""
     if len(values) < 2:
         return 0.0
     arr = np.asarray(values, dtype=float)
@@ -41,6 +45,7 @@ def _ci95(values: list[float], samples: int = 500, seed: int = 0) -> float:
 
 
 def show(title: str, table: dict) -> None:
+    """Функция show. Параметры: title, table. Возвращает: None."""
     print("")
     print(title)
     print("место | тип            | средняя | std  | 95% ДИ")
@@ -98,6 +103,7 @@ def leaderboard(tables: dict[str, dict], env_order: list[str] | None = None) -> 
 
 
 def format_leaderboard(rows: list[dict], env_order: list[str] | None = None) -> str:
+    """Функция format_leaderboard. Параметры: rows, env_order. Возвращает: str."""
     envs = list(env_order or [])
     if not envs and rows:
         envs = list(rows[0].get("per_env", {}).keys())
@@ -116,6 +122,7 @@ def format_leaderboard(rows: list[dict], env_order: list[str] | None = None) -> 
 
 
 def leaderboard_to_csv(rows: list[dict], env_order: list[str] | None = None) -> str:
+    """Функция leaderboard_to_csv. Параметры: rows, env_order. Возвращает: str."""
     envs = list(env_order or [])
     if not envs and rows:
         envs = list(rows[0].get("per_env", {}).keys())
@@ -140,6 +147,7 @@ def leaderboard_to_csv(rows: list[dict], env_order: list[str] | None = None) -> 
 
 def leaderboard_to_markdown(rows: list[dict], tables: dict[str, dict],
                             config: dict | None = None) -> str:
+    """Функция leaderboard_to_markdown. Параметры: rows, tables, config. Возвращает: str."""
     envs = list(tables.keys())
     lines = ["# Отчёт bench: рейтинг типов обучения Chimera", ""]
     if config:
@@ -177,6 +185,7 @@ def leaderboard_to_markdown(rows: list[dict], tables: dict[str, dict],
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Рейтинг типов обучения")
     ap.add_argument("--budget", type=int, default=4000)
     ap.add_argument("--episodes", type=int, default=20)

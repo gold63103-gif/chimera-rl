@@ -1,3 +1,5 @@
+"""Реестр типов обучения small/universal/large."""
+
 import importlib.util
 import os
 
@@ -10,7 +12,9 @@ CUSTOM_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 
 
 def _tabular(kind: str):
+    """Внутренний помощник _tabular. Параметры: kind. Возвращает: результат."""
     def make(params: dict, env):
+        """Функция make. Параметры: params, env. Возвращает: результат."""
         defaults = {"epsilon": 0.25, "alpha": 0.2, "gamma": 0.9}
         defaults.update({k: float(params[k]) for k in ("epsilon", "alpha", "gamma", "lam") if k in params})
         return TabularAgent(kind, defaults, env.n_actions, env.obs_to_index)
@@ -18,11 +22,13 @@ def _tabular(kind: str):
 
 
 def _dqn(params: dict, env):
+    """Внутренний помощник _dqn. Параметры: params, env. Возвращает: результат."""
     return DQNAgent(int(getattr(env, "n_states", 0)) or 1, env.n_actions, params,
                     env.obs_to_index if getattr(env, "discrete_obs", False) else None)
 
 
 def _ppo(params: dict, env):
+    """Внутренний помощник _ppo. Параметры: params, env. Возвращает: результат."""
     return PPOAgent(int(getattr(env, "n_states", 0)) or 1, env.n_actions, params,
                     env.obs_to_index if getattr(env, "discrete_obs", False) else None)
 
@@ -45,6 +51,7 @@ CONTINUOUS_HIDDEN = {"small": [32, 32], "universal": [64, 64], "large": [128, 12
 
 
 def make_learner(kind: str, params: dict, env, rules=None, rule_params=None, seed: int = 0):
+    """Функция make_learner. Параметры: kind, params, env, rules, rule_params, seed. Возвращает: результат."""
     if getattr(env, "continuous", False):
         from ..continuous import make as make_continuous
         merged = dict(params or {})
@@ -62,6 +69,7 @@ def make_learner(kind: str, params: dict, env, rules=None, rule_params=None, see
 
 
 def _load_custom(kind: str):
+    """Внутренний помощник _load_custom. Параметры: kind. Возвращает: результат."""
     path = os.path.join(CUSTOM_DIR, kind + ".py")
     if not os.path.isfile(path):
         return None
@@ -78,6 +86,7 @@ def _load_custom(kind: str):
 
 
 def load_learner(kind: str, path: str, env, params=None, rules=None, rule_params=None):
+    """Функция load_learner. Параметры: kind, path, env, params, rules, rule_params. Возвращает: результат."""
     agent = make_learner(kind, params or {}, env, rules, rule_params)
     base = getattr(agent, "base", agent)
     load = getattr(base, "load", None)
@@ -88,6 +97,7 @@ def load_learner(kind: str, path: str, env, params=None, rules=None, rule_params
 
 
 def list_types() -> list[str]:
+    """Функция list_types. Параметры: нет. Возвращает: list[str]."""
     names = sorted(REGISTRY)
     if os.path.isdir(CUSTOM_DIR):
         for fname in sorted(os.listdir(CUSTOM_DIR)):

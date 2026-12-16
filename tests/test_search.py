@@ -1,4 +1,4 @@
-﻿import numpy as np
+import numpy as np
 
 from chimera.search import ASHA, Config, Evolution, crossover, default_genome
 

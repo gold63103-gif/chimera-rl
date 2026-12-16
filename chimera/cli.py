@@ -1,4 +1,6 @@
-﻿import argparse
+"""Командный интерфейс Chimera."""
+
+import argparse
 import json
 import os
 import sys
@@ -23,10 +25,12 @@ _CONFIG_TO_ARGS = {
 
 
 def parse_types(value: str) -> tuple[str, ...]:
+    """Функция parse_types. Параметры: value. Возвращает: tuple[str, ...]."""
     return tuple(t.strip() for t in value.split(",") if t.strip())
 
 
 def parse_envs(value: str) -> tuple[str, ...]:
+    """Функция parse_envs. Параметры: value. Возвращает: tuple[str, ...]."""
     return parse_types(value)
 
 
@@ -89,6 +93,7 @@ def build_config(args) -> Config:
 
 
 def write_report(path: str, result: dict, args, mode: str) -> None:
+    """Функция write_report. Параметры: path, result, args, mode. Возвращает: None."""
     lines = ["# Прогон Chimera", ""]
     lines.append("| параметр | значение |")
     lines.append("|---|---|")
@@ -136,6 +141,7 @@ def write_report(path: str, result: dict, args, mode: str) -> None:
 
 
 def write_multiseed_report(path: str, summary: dict, args, mode: str) -> None:
+    """Функция write_multiseed_report. Параметры: path, summary, args, mode. Возвращает: None."""
     lines = ["# Прогон Chimera: несколько сидов", ""]
     lines.append("| параметр | значение |")
     lines.append("|---|---|")
@@ -165,6 +171,7 @@ def write_multiseed_report(path: str, summary: dict, args, mode: str) -> None:
 
 
 def print_log(rows: list[dict]) -> None:
+    """Функция print_log. Параметры: rows. Возвращает: None."""
     if not rows:
         return
     if "round" in rows[0]:
@@ -190,8 +197,13 @@ def print_log(rows: list[dict]) -> None:
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Эволюция конфигураций обучения с подкреплением")
     ap.add_argument("--version", action="version", version="chimera-rl %s" % __version__)
+    ap.add_argument("--list-recipes", action="store_true",
+                    help="показать 100 встроенных рецептов экспериментов и выйти")
+    ap.add_argument("--recipe", default="",
+                    help="применить встроенный рецепт эксперимента по имени (см. --list-recipes)")
     ap.add_argument("--doctor", action="store_true",
                     help="диагностика окружения: версии пакетов, torch/CUDA/gymnasium")
     ap.add_argument("--config-template", action="store_true",
@@ -285,6 +297,17 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-baseline", action="store_true")
     args = ap.parse_args()
+    if args.list_recipes:
+        from .recipes import format_recipe_table
+        print(format_recipe_table())
+        return
+    if args.recipe:
+        from .recipes import apply_recipe_to_args
+        try:
+            apply_recipe_to_args(args, args.recipe)
+        except KeyError as exc:
+            print("ошибка --recipe: %s" % (exc.args[0] if exc.args else exc), file=sys.stderr)
+            raise SystemExit(2)
     try:
         logger = setup_logging(verbose=args.verbose, quiet=args.quiet,
                                log_file=args.log_file)

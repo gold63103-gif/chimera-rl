@@ -9,6 +9,7 @@ from .search import Config, score_worker
 
 
 def config_from_dict(data: dict) -> Config:
+    """Функция config_from_dict. Параметры: data. Возвращает: Config."""
     fields = Config.__dataclass_fields__
     prepared = {k: v for k, v in (data or {}).items() if k in fields}
     for key in ("envs", "types", "constraints", "reward_weights", "worker_hosts"):
@@ -21,7 +22,9 @@ TOKEN = ""
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Класс Handler. Наследует: BaseHTTPRequestHandler."""
     def do_POST(self) -> None:
+        """Функция do_POST. Параметры: нет. Возвращает: None."""
         if self.path != "/score":
             self.send_error(404)
             return
@@ -50,6 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        """Функция do_GET. Параметры: нет. Возвращает: None."""
         if self.path != "/health":
             self.send_error(404)
             return
@@ -61,11 +65,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, *args) -> None:
+        """Функция log_message. Параметры: *args. Возвращает: None."""
         pass
 
 
 def serve(host: str = "0.0.0.0", port: int = 8765, token: str = "",
           cert: str = "", key: str = "") -> None:
+    """Функция serve. Параметры: host, port, token, cert, key. Возвращает: None."""
     global TOKEN
     TOKEN = str(token or "")
     server = ThreadingHTTPServer((host, port), Handler)
@@ -81,6 +87,7 @@ def serve(host: str = "0.0.0.0", port: int = 8765, token: str = "",
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Воркер распределённой оценки Chimera")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8765)

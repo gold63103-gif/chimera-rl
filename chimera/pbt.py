@@ -1,3 +1,5 @@
+"""Population Based Training для Chimera."""
+
 import copy
 import time
 import types as _types
@@ -13,6 +15,7 @@ from .search import (Config, CountingEnv, TRAIN, EVAL, default_genome,
 
 
 def _module_paths(obj, path=(), depth=4):
+    """Внутренний помощник _module_paths. Параметры: obj, path, depth. Возвращает: результат."""
     found = []
     if depth <= 0 or not hasattr(obj, "__dict__"):
         return found
@@ -28,6 +31,7 @@ def _module_paths(obj, path=(), depth=4):
 
 
 def _clone(agent):
+    """Внутренний помощник _clone. Параметры: agent. Возвращает: результат."""
     paths = _module_paths(agent)
     saved = []
     for path in paths:
@@ -53,6 +57,7 @@ def _clone(agent):
 
 
 def _mutate(genome: dict, cfg: Config, rng: np.random.Generator) -> None:
+    """Внутренний помощник _mutate. Параметры: genome, cfg, rng. Возвращает: None."""
     for key, value in list(genome["params"].items()):
         if key == "hidden":
             continue
@@ -76,6 +81,7 @@ def _mutate(genome: dict, cfg: Config, rng: np.random.Generator) -> None:
 
 
 def _measure(agent, cfg: Config, seed: int, name: str) -> dict:
+    """Внутренний помощник _measure. Параметры: agent, cfg, seed, name. Возвращает: dict."""
     env = CountingEnv(make_env(name, cfg.max_steps))
     env.mode = EVAL
     seeds = [1000 + i for i in range(cfg.eval_episodes)]
@@ -87,6 +93,7 @@ def _measure(agent, cfg: Config, seed: int, name: str) -> dict:
 
 
 def _apply_params(agent, params: dict) -> None:
+    """Внутренний помощник _apply_params. Параметры: agent, params. Возвращает: None."""
     inner = getattr(agent, "base", agent)
     p = getattr(inner, "p", None)
     if isinstance(p, dict):
@@ -103,6 +110,7 @@ def _apply_params(agent, params: dict) -> None:
 
 def run_pbt(cfg: Config, rounds: int = 6, steps_per_round: int = 500,
             population: int = 6, seed: int = 1) -> dict:
+    """Функция run_pbt. Параметры: cfg, rounds, steps_per_round, population, seed. Возвращает: dict."""
     rng = np.random.default_rng(seed)
     env_name = cfg.env
     agents, genomes, scores = [], [], []

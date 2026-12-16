@@ -13,6 +13,7 @@ import numpy as np
 
 
 def _pearson(x, y) -> float:
+    """Внутренний помощник _pearson. Параметры: x, y. Возвращает: float."""
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     if x.size < 2 or x.size != y.size:
@@ -25,6 +26,7 @@ def _pearson(x, y) -> float:
 
 
 def _ranks(values) -> np.ndarray:
+    """Внутренний помощник _ranks. Параметры: values. Возвращает: np.ndarray."""
     values = np.asarray(values, dtype=float)
     order = np.argsort(values, kind="mergesort")
     ranks = np.empty(values.size, dtype=float)
@@ -41,12 +43,14 @@ def _ranks(values) -> np.ndarray:
 
 
 def _spearman(x, y) -> float:
+    """Внутренний помощник _spearman. Параметры: x, y. Возвращает: float."""
     if len(x) < 2 or len(y) < 2:
         return 0.0
     return _pearson(_ranks(x), _ranks(y))
 
 
 def _finite_number(value) -> float | None:
+    """Внутренний помощник _finite_number. Параметры: value. Возвращает: float | None."""
     if isinstance(value, bool) or value is None:
         return None
     if not isinstance(value, (int, float)):
@@ -159,6 +163,7 @@ def ranked_params(summary: dict) -> list[dict]:
 
 
 def log_trend(log: list[dict]) -> dict:
+    """Функция log_trend. Параметры: log. Возвращает: dict."""
     rows = list(log or [])
     if not rows:
         return {"rows": 0, "first_best": None, "last_best": None,
@@ -174,6 +179,7 @@ def log_trend(log: list[dict]) -> dict:
 
 
 def analyze_checkpoint(path: str) -> dict:
+    """Функция analyze_checkpoint. Параметры: path. Возвращает: dict."""
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
     genomes = (data.get("scored_population") or data.get("population")
@@ -191,6 +197,7 @@ def analyze_checkpoint(path: str) -> dict:
 
 
 def format_sensitivity(summary: dict) -> str:
+    """Функция format_sensitivity. Параметры: summary. Возвращает: str."""
     lines = ["Анализ чувствительности (режим %s, выборок %d)"
              % (summary.get("mode", "?"), summary.get("samples", 0))]
     types = summary.get("types") or {}
@@ -230,6 +237,7 @@ def format_sensitivity(summary: dict) -> str:
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Анализ чувствительности гиперпараметров Chimera")
     ap.add_argument("--checkpoint", required=True, help="JSON-чекпоинт эволюции/ASHA/Hyperband")
     ap.add_argument("--json", default="", help="куда сохранить результат анализа в JSON")

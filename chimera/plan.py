@@ -9,10 +9,12 @@ from .seeds import parse_seeds
 
 
 def _env_names(cfg: Config) -> list[str]:
+    """Внутренний помощник _env_names. Параметры: cfg. Возвращает: list[str]."""
     return list(getattr(cfg, "envs", ()) or ()) or [cfg.env]
 
 
 def _per_individual_cost(cfg: Config, budget: int, episodes: int) -> dict:
+    """Внутренний помощник _per_individual_cost. Параметры: cfg, budget, episodes. Возвращает: dict."""
     names = _env_names(cfg)
     train = 0
     evaluation = 0
@@ -28,6 +30,7 @@ def _per_individual_cost(cfg: Config, budget: int, episodes: int) -> dict:
 
 
 def _evolution_estimate(cfg: Config) -> dict:
+    """Внутренний помощник _evolution_estimate. Параметры: cfg. Возвращает: dict."""
     gens = max(1, int(cfg.generations))
     pop = max(1, int(cfg.population))
     unit = _per_individual_cost(cfg, cfg.budget_steps, cfg.eval_episodes)
@@ -41,6 +44,7 @@ def _evolution_estimate(cfg: Config) -> dict:
 
 
 def _asha_estimate(cfg: Config) -> dict:
+    """Внутренний помощник _asha_estimate. Параметры: cfg. Возвращает: dict."""
     asha = ASHA(cfg)
     budgets = asha.schedule()
     eta = max(2, int(cfg.eta))
@@ -72,6 +76,7 @@ def _asha_estimate(cfg: Config) -> dict:
 
 
 def _hyperband_estimate(cfg: Config, eta: int | None = None, max_configs: int | None = None) -> dict:
+    """Внутренний помощник _hyperband_estimate. Параметры: cfg, eta, max_configs. Возвращает: dict."""
     from .hyperband import Hyperband
 
     hb = Hyperband(cfg, eta=eta, max_configs=max_configs)
@@ -100,6 +105,7 @@ def _hyperband_estimate(cfg: Config, eta: int | None = None, max_configs: int | 
 
 
 def _pbt_estimate(cfg: Config, rounds: int, steps_per_round: int, population: int) -> dict:
+    """Внутренний помощник _pbt_estimate. Параметры: cfg, rounds, steps_per_round, population. Возвращает: dict."""
     unit = _per_individual_cost(cfg, steps_per_round, cfg.eval_episodes)
     individuals = max(1, int(rounds)) * max(1, int(population))
     return {"individuals": individuals, "train_steps": individuals * unit["train"],
@@ -163,6 +169,7 @@ def seed_plan(cfg: Config, mode: str = "evolution", seeds=None,
 
 
 def format_plan(plan: dict) -> str:
+    """Функция format_plan. Параметры: plan. Возвращает: str."""
     totals = plan.get("totals") or {}
     lines = [
         "План запуска (dry-run): режим %s, среда %s"
@@ -185,4 +192,5 @@ def format_plan(plan: dict) -> str:
 
 
 def plan_digest(plan: dict) -> str:
+    """Функция plan_digest. Параметры: plan. Возвращает: str."""
     return str(plan.get("digest", ""))

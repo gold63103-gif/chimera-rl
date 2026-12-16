@@ -21,7 +21,9 @@ from .search import (ASHA, Config, CountingEnv, EVAL, NEG_INF, TRAIN, _read_json
 
 
 class Hyperband:
+    """Класс Hyperband."""
     def __init__(self, cfg: Config, eta: int | None = None, max_configs: int | None = None):
+        """Внутренний помощник __init__. Параметры: cfg, eta, max_configs. Возвращает: результат."""
         self.cfg = cfg
         self.eta = max(2, int(eta if eta is not None else getattr(cfg, "eta", 3) or 3))
         self.max_configs = int(max_configs) if max_configs else 0
@@ -77,14 +79,17 @@ class Hyperband:
                          "eval_episodes": episodes})
 
     def total_spent(self) -> int:
+        """Функция total_spent. Параметры: нет. Возвращает: int."""
         return int(self.spent[TRAIN] + self.spent[EVAL])
 
     def _sample(self, count: int) -> list[dict]:
+        """Внутренний помощник _sample. Параметры: count. Возвращает: list[dict]."""
         types = list(self.cfg.types)
         return [default_genome(types[i % len(types)], self.cfg, self.rng, True)
                 for i in range(count)]
 
     def run(self, resume: bool = False) -> dict:
+        """Функция run. Параметры: resume. Возвращает: dict."""
         specs = self.brackets_spec()
         if not resume or not (self.candidates or self.log):
             self.bracket_idx = 0
@@ -194,6 +199,7 @@ class Hyperband:
                 "checked": dict(self.checked), "stopped": stopped}
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         _write_json(path, {
             "mode": "hyperband", "config": self.cfg.__dict__,
             "eta": self.eta, "max_configs": self.max_configs,
@@ -209,6 +215,7 @@ class Hyperband:
 
     @classmethod
     def load(cls, path: str) -> "Hyperband":
+        """Функция load. Параметры: path. Возвращает: 'Hyperband'."""
         data = _read_json(path)
         fields = Config.__dataclass_fields__
         cfg = Config(**{k: v for k, v in data.get("config", {}).items() if k in fields})

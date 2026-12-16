@@ -19,6 +19,7 @@ from .search import make_env
 
 
 def _inner(agent):
+    """Внутренний помощник _inner. Параметры: agent. Возвращает: результат."""
     inner = getattr(agent, "base", agent)
     net = getattr(inner, "net", None)
     if net is None:
@@ -27,6 +28,7 @@ def _inner(agent):
 
 
 def _size(path: str) -> int:
+    """Внутренний помощник _size. Параметры: path. Возвращает: int."""
     for candidate in (path, path + ".npz", path + ".pt"):
         if os.path.exists(candidate):
             return os.path.getsize(candidate)
@@ -34,6 +36,7 @@ def _size(path: str) -> int:
 
 
 def _fp16(net, path_out: str) -> int:
+    """Внутренний помощник _fp16. Параметры: net, path_out. Возвращает: int."""
     state = {k: v.half() if v.is_floating_point() else v
              for k, v in net.state_dict().items()}
     torch.save(state, path_out)
@@ -41,6 +44,7 @@ def _fp16(net, path_out: str) -> int:
 
 
 def _int8(net, path_out: str) -> int:
+    """Внутренний помощник _int8. Параметры: net, path_out. Возвращает: int."""
     quantized = torch.quantization.quantize_dynamic(net, {torch.nn.Linear}, dtype=torch.qint8)
     torch.save(quantized.state_dict(), path_out)
     return os.path.getsize(path_out)
@@ -48,6 +52,7 @@ def _int8(net, path_out: str) -> int:
 
 def compress(kind: str, model: str, env_name: str, out_dir: str,
              episodes: int = 10, max_steps: int = 150, seed: int = 1) -> dict:
+    """Функция compress. Параметры: kind, model, env_name, out_dir, episodes, max_steps, seed. Возвращает: dict."""
     env = make_env(env_name, max_steps)
     agent = load_learner(kind, model, env)
     inner, net = _inner(agent)
@@ -88,6 +93,7 @@ def compress(kind: str, model: str, env_name: str, out_dir: str,
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Сжатие обученной модели Chimera")
     ap.add_argument("--kind", required=True, help="тип модели: dqn, dqn_plus, ppo, large")
     ap.add_argument("--model", required=True, help="путь к сохранённой модели")

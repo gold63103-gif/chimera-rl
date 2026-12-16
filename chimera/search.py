@@ -1,3 +1,5 @@
+"""Ядро мета-алгоритма: конфигурация, геномы, эволюция и ASHA."""
+
 import copy
 import json
 import math
@@ -23,6 +25,7 @@ EVAL = "eval"
 
 
 def make_env(name: str, max_steps: int = 150, obs_bins: int = 3):
+    """Функция make_env. Параметры: name, max_steps, obs_bins. Возвращает: результат."""
     if name == "forage":
         return ForageEnv(max_steps=max_steps)
     if name.startswith("gym:"):
@@ -44,7 +47,9 @@ def make_env(name: str, max_steps: int = 150, obs_bins: int = 3):
 
 
 class WeightedReward:
+    """Класс WeightedReward."""
     def __init__(self, env, weights):
+        """Внутренний помощник __init__. Параметры: env, weights. Возвращает: результат."""
         self.env = env
         self.weights = np.asarray(weights, dtype=float)
         self.n_actions = env.n_actions
@@ -53,9 +58,11 @@ class WeightedReward:
         self.name = getattr(env, 'name', '')
 
     def reset(self, seed=None):
+        """Функция reset. Параметры: seed. Возвращает: результат."""
         return self.env.reset(seed)
 
     def step(self, action):
+        """Функция step. Параметры: action. Возвращает: результат."""
         result = self.env.step(action)
         reward = result.reward
         if isinstance(reward, (list, tuple, np.ndarray)):
@@ -65,6 +72,7 @@ class WeightedReward:
         return StepResult(result.obs, float(reward), result.done, result.truncated)
 
     def obs_to_index(self, obs):
+        """Функция obs_to_index. Параметры: obs. Возвращает: результат."""
         return self.env.obs_to_index(obs)
 
 
@@ -76,24 +84,30 @@ class CountingEnv:
     """
 
     def __init__(self, env: Any):
+        """Внутренний помощник __init__. Параметры: env. Возвращает: результат."""
         self._env = env
         self.mode = TRAIN
         self.train_steps = 0
         self.eval_steps = 0
 
     def __getattr__(self, name: str) -> Any:
+        """Внутренний помощник __getattr__. Параметры: name. Возвращает: Any."""
         return getattr(self.__dict__["_env"], name)
 
     def __deepcopy__(self, memo):
+        """Внутренний помощник __deepcopy__. Параметры: memo. Возвращает: результат."""
         return self
 
     def __copy__(self):
+        """Внутренний помощник __copy__. Параметры: нет. Возвращает: результат."""
         return self
 
     def reset(self, seed: int | None = None) -> Any:
+        """Функция reset. Параметры: seed. Возвращает: Any."""
         return self._env.reset(seed)
 
     def step(self, action: int) -> Any:
+        """Функция step. Параметры: action. Возвращает: Any."""
         if self.mode == EVAL:
             self.eval_steps += 1
         else:
@@ -102,11 +116,13 @@ class CountingEnv:
 
     @property
     def steps(self) -> int:
+        """Функция steps. Параметры: нет. Возвращает: int."""
         return self.train_steps + self.eval_steps
 
 
 @dataclass
 class Config:
+    """Класс Config."""
     env: str = "forage"
     envs: tuple[str, ...] = ()
     population: int = 6
@@ -158,11 +174,13 @@ class Config:
     dqn_hidden: tuple[int, ...] = (64, 64)
 
     def clamp(self, key: str, value: float) -> float:
+        """Функция clamp. Параметры: key, value. Возвращает: float."""
         lo, hi = self.bounds[key]
         return float(np.clip(value, lo, hi))
 
 
 def default_genome(kind: str, cfg: Config, rng: np.random.Generator, randomize: bool = True) -> dict:
+    """Функция default_genome. Параметры: kind, cfg, rng, randomize. Возвращает: dict."""
     if kind == "small":
         params = {"epsilon": 0.2, "alpha": 0.15, "gamma": 0.95, "lam": 0.7}
         if randomize:
@@ -209,6 +227,7 @@ def default_genome(kind: str, cfg: Config, rng: np.random.Generator, randomize: 
 
 
 def crossover(a: dict, b: dict, cfg: Config, rng: np.random.Generator) -> dict:
+    """Функция crossover. Параметры: a, b, cfg, rng. Возвращает: dict."""
     kind = a["type"] if rng.random() < 0.5 else b["type"]
     params = {}
     keys = set(a["params"]) | set(b["params"])
@@ -264,6 +283,7 @@ _NORMS: dict | None = None
 
 
 def load_norms() -> dict:
+    """Функция load_norms. Параметры: нет. Возвращает: dict."""
     global _NORMS
     if _NORMS is None:
         try:
@@ -275,6 +295,7 @@ def load_norms() -> dict:
 
 
 def env_spec(name: str, cfg: "Config") -> dict:
+    """Функция env_spec. Параметры: name, cfg. Возвращает: dict."""
     norms = load_norms().get(name, {})
     max_steps = int(cfg.max_steps)
     if getattr(cfg, "auto_env_spec", True) and "max_steps" in norms:
@@ -289,6 +310,7 @@ def env_spec(name: str, cfg: "Config") -> dict:
 
 
 def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
+    """Функция score_one. Параметры: genome, cfg, name, spec. Возвращает: dict."""
     seed_runtime(cfg.seed)
     base_env = make_env(name, int(spec["max_steps"]), getattr(cfg, "obs_bins", 3))
     weights = tuple(getattr(cfg, "reward_weights", ()) or ())
@@ -340,6 +362,7 @@ def score_one(genome: dict, cfg: "Config", name: str, spec: dict) -> dict:
 
 
 def parse_constraints(items) -> list[tuple[str, str, float]]:
+    """Функция parse_constraints. Параметры: items. Возвращает: list[tuple[str, str, float]]."""
     parsed = []
     for item in items or ():
         text = str(item).strip()
@@ -358,6 +381,7 @@ def parse_constraints(items) -> list[tuple[str, str, float]]:
 
 
 def normalized(mean: float, name: str) -> float:
+    """Функция normalized. Параметры: mean, name. Возвращает: float."""
     spec = load_norms().get(name, {})
     lo = float(spec.get("random", 0.0))
     hi = float(spec.get("best", lo + 1.0))
@@ -368,6 +392,7 @@ def normalized(mean: float, name: str) -> float:
 
 
 def score_worker(args: tuple[dict, Config]) -> dict:
+    """Функция score_worker. Параметры: args. Возвращает: dict."""
     genome, cfg = args
     names = list(getattr(cfg, "envs", ()) or ()) or [cfg.env]
     try:
@@ -400,6 +425,7 @@ def score_worker(args: tuple[dict, Config]) -> dict:
 
 
 def _ray_available() -> bool:
+    """Внутренний помощник _ray_available. Параметры: нет. Возвращает: bool."""
     try:
         import ray  # noqa: F401
         return True
@@ -408,6 +434,7 @@ def _ray_available() -> bool:
 
 
 def _score_ray(genomes: list[dict], cfg: Config, on_result=None) -> list[dict]:
+    """Внутренний помощник _score_ray. Параметры: genomes, cfg, on_result. Возвращает: list[dict]."""
     import ray
 
     if not ray.is_initialized():
@@ -440,6 +467,7 @@ def _score_ray(genomes: list[dict], cfg: Config, on_result=None) -> list[dict]:
 
 def _post_score(host: str, payload: dict, timeout: float = 3600.0, token: str = "",
                 ca_file: str = "", insecure: bool = False) -> dict:
+    """Внутренний помощник _post_score. Параметры: host, payload, timeout, token, ca_file, insecure. Возвращает: dict."""
     import ssl
     import urllib.request
     scheme = "https" if (ca_file or insecure) else "http"
@@ -460,6 +488,7 @@ def _post_score(host: str, payload: dict, timeout: float = 3600.0, token: str = 
 
 def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
                 workers: int, on_result=None) -> list[dict]:
+    """Внутренний помощник _score_http. Параметры: genomes, cfg, hosts, workers, on_result. Возвращает: list[dict]."""
     from concurrent.futures import ThreadPoolExecutor
 
     jobs = list(enumerate(genomes))
@@ -467,6 +496,7 @@ def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
     config_dict = dict(cfg.__dict__)
 
     def run(item):
+        """Функция run. Параметры: item. Возвращает: результат."""
         idx, genome = item
         host = hosts[idx % len(hosts)]
         try:
@@ -490,6 +520,7 @@ def _score_http(genomes: list[dict], cfg: Config, hosts: list[str],
 
 def score_many(genomes: list[dict], cfg: Config, workers: int,
                on_result=None) -> list[dict]:
+    """Функция score_many. Параметры: genomes, cfg, workers, on_result. Возвращает: list[dict]."""
     cache_path = str(getattr(cfg, "cache_path", "") or "")
     if cache_path:
         from .cache import get_cache, score_many_cached
@@ -499,6 +530,7 @@ def score_many(genomes: list[dict], cfg: Config, workers: int,
 
 def _score_many(genomes: list[dict], cfg: Config, workers: int,
                 on_result=None) -> list[dict]:
+    """Внутренний помощник _score_many. Параметры: genomes, cfg, workers, on_result. Возвращает: list[dict]."""
     hosts = [str(h).strip() for h in (getattr(cfg, "worker_hosts", ()) or ()) if str(h).strip()]
     if hosts:
         return _score_http(genomes, cfg, hosts, workers, on_result)
@@ -528,6 +560,7 @@ def _score_many(genomes: list[dict], cfg: Config, workers: int,
 
 
 def fitness_of(score: dict, multipliers: dict | None = None) -> float:
+    """Функция fitness_of. Параметры: score, multipliers. Возвращает: float."""
     if score.get("violated"):
         return NEG_INF
     mean = float(score.get("mean", NEG_INF))
@@ -544,23 +577,27 @@ def fitness_of(score: dict, multipliers: dict | None = None) -> float:
 
 
 def _steps(scores: list[dict]) -> tuple[int, int]:
+    """Внутренний помощник _steps. Параметры: scores. Возвращает: tuple[int, int]."""
     train = sum(int(s.get("train_steps", 0) or 0) for s in scores)
     evaluation = sum(int(s.get("eval_steps", 0) or 0) for s in scores)
     return train, evaluation
 
 
 def _write_json(path: str, payload: dict) -> None:
+    """Внутренний помощник _write_json. Параметры: path, payload. Возвращает: None."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
 
 
 def _read_json(path: str) -> dict:
+    """Внутренний помощник _read_json. Параметры: path. Возвращает: dict."""
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def _rng_from_state(seed: int, state: dict | None) -> np.random.Generator:
+    """Внутренний помощник _rng_from_state. Параметры: seed, state. Возвращает: np.random.Generator."""
     rng = np.random.default_rng(seed)
     if state:
         try:
@@ -571,7 +608,9 @@ def _rng_from_state(seed: int, state: dict | None) -> np.random.Generator:
 
 
 class Evolution:
+    """Класс Evolution."""
     def __init__(self, cfg: Config):
+        """Внутренний помощник __init__. Параметры: cfg. Возвращает: результат."""
         self.cfg = cfg
         self.rng = np.random.default_rng(cfg.seed)
         self.population: list[dict] = []
@@ -587,6 +626,7 @@ class Evolution:
         self.multipliers: dict[str, float] = {}
 
     def init(self) -> None:
+        """Функция init. Параметры: нет. Возвращает: None."""
         types = list(self.cfg.types)
         self.population = []
         for i in range(self.cfg.population):
@@ -597,9 +637,11 @@ class Evolution:
         self.phase = "search"
 
     def _fitness(self, score: dict) -> float:
+        """Внутренний помощник _fitness. Параметры: score. Возвращает: float."""
         return fitness_of(score, self.multipliers)
 
     def update_multipliers(self, scores: list[dict]) -> None:
+        """Функция update_multipliers. Параметры: scores. Возвращает: None."""
         metrics = {metric for metric, _op, _value in
                    parse_constraints(getattr(self.cfg, "constraints", ()))}
         if not metrics or not scores:
@@ -611,9 +653,11 @@ class Evolution:
             self.multipliers[metric] = max(0.0, self.multipliers.get(metric, 0.0) + rate * average)
 
     def total_spent(self) -> int:
+        """Функция total_spent. Параметры: нет. Возвращает: int."""
         return int(self.spent[TRAIN] + self.spent[EVAL])
 
     def _autosave_partial(self, partial: list[dict | None]) -> None:
+        """Внутренний помощник _autosave_partial. Параметры: partial. Возвращает: None."""
         path = getattr(self.cfg, "out_path", "")
         if not path:
             return
@@ -630,9 +674,11 @@ class Evolution:
             pass
 
     def score_population(self) -> list[dict]:
+        """Функция score_population. Параметры: нет. Возвращает: list[dict]."""
         partial: list[dict | None] = [None] * len(self.population)
 
         def on_result(idx: int, result: dict) -> None:
+            """Функция on_result. Параметры: idx, result. Возвращает: None."""
             partial[idx] = result
             self._autosave_partial(partial)
 
@@ -648,6 +694,7 @@ class Evolution:
         return results
 
     def step(self, scores: list[dict] | None = None) -> None:
+        """Функция step. Параметры: scores. Возвращает: None."""
         if not self.population:
             self.init()
         reused = False
@@ -676,6 +723,7 @@ class Evolution:
         survivors_fit = [fitness[i] for i in order[:keep]]
 
         def tournament() -> dict:
+            """Функция tournament. Параметры: нет. Возвращает: dict."""
             picks = [int(self.rng.integers(0, len(survivors))) for _ in range(3)]
             winner = max(picks, key=lambda i: survivors_fit[i])
             return survivors[winner]
@@ -719,6 +767,7 @@ class Evolution:
         self.update_multipliers(scores)
 
     def run(self, resume: bool = False) -> dict:
+        """Функция run. Параметры: resume. Возвращает: dict."""
         if not resume or not self.population:
             self.init()
         else:
@@ -746,6 +795,7 @@ class Evolution:
                 "stopped": stopped}
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         _write_json(path, {
             "mode": "evolution", "config": self.cfg.__dict__,
             "population": self.population, "scored_population": self.scored_population,
@@ -759,6 +809,7 @@ class Evolution:
 
     @classmethod
     def load(cls, path: str) -> "Evolution":
+        """Функция load. Параметры: path. Возвращает: 'Evolution'."""
         data = _read_json(path)
         if data.get("mode") == "hyperband":
             from .hyperband import Hyperband
@@ -788,6 +839,7 @@ class ASHA:
     """Successive halving: растущие бюджеты и отсев 1/eta на каждой ступени."""
 
     def __init__(self, cfg: Config, fractions: tuple[float, ...] | None = None):
+        """Внутренний помощник __init__. Параметры: cfg, fractions. Возвращает: результат."""
         self.cfg = cfg
         self.fractions = fractions
         self.log: list[dict] = []
@@ -802,6 +854,7 @@ class ASHA:
         self.rng = np.random.default_rng(cfg.seed)
 
     def schedule(self) -> list[int]:
+        """Функция schedule. Параметры: нет. Возвращает: list[int]."""
         cfg = self.cfg
         top = max(1, int(cfg.budget_steps))
         eta = max(2, int(cfg.eta))
@@ -831,6 +884,7 @@ class ASHA:
         return cleaned or [top]
 
     def _init_candidates(self) -> None:
+        """Внутренний помощник _init_candidates. Параметры: нет. Возвращает: None."""
         types = list(self.cfg.types)
         factor = max(1, int(getattr(self.cfg, "asha_start_factor", 0) or 0))
         if factor <= 1:
@@ -852,9 +906,11 @@ class ASHA:
                          "eval_episodes": episodes})
 
     def total_spent(self) -> int:
+        """Функция total_spent. Параметры: нет. Возвращает: int."""
         return int(self.spent[TRAIN] + self.spent[EVAL])
 
     def run(self, resume: bool = False) -> dict:
+        """Функция run. Параметры: resume. Возвращает: dict."""
         budgets = self.schedule()
         if not resume or not self.candidates:
             self._init_candidates()
@@ -923,6 +979,7 @@ class ASHA:
                 "stopped": stopped}
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         _write_json(path, {
             "mode": "asha", "config": self.cfg.__dict__,
             "candidates": self.candidates, "population": self.candidates,
@@ -937,6 +994,7 @@ class ASHA:
 
     @classmethod
     def load(cls, path: str) -> "ASHA":
+        """Функция load. Параметры: path. Возвращает: 'ASHA'."""
         data = _read_json(path)
         fields = Config.__dataclass_fields__
         cfg = Config(**{k: v for k, v in data.get("config", {}).items() if k in fields})

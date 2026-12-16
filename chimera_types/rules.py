@@ -27,10 +27,12 @@ PARAMS = {
 
 
 def rule_scope(name: str):
+    """Функция rule_scope. Параметры: name. Возвращает: результат."""
     return SCOPED.get(name)
 
 
 def applicable(name: str, env_name) -> bool:
+    """Функция applicable. Параметры: name, env_name. Возвращает: bool."""
     scope = rule_scope(name)
     if scope is None:
         return True
@@ -38,7 +40,9 @@ def applicable(name: str, env_name) -> bool:
 
 
 class RuleAgent(Agent):
+    """Класс RuleAgent. Наследует: Agent."""
     def __init__(self, base: Agent, rules, seed: int = 0, params=None):
+        """Внутренний помощник __init__. Параметры: base, rules, seed, params. Возвращает: результат."""
         self.base = base
         self.rules = tuple(sorted(set(rules or ())))
         self.rng = np.random.default_rng(seed)
@@ -56,6 +60,7 @@ class RuleAgent(Agent):
         self._pending = None
 
     def fit(self, env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         self.base.fit(env, steps, seed)
         self.env_name = getattr(env, "name", None) or type(env).__name__.lower()
         space = getattr(env, "action_space", None)
@@ -66,15 +71,18 @@ class RuleAgent(Agent):
             self.n_actions = n
 
     def _active(self):
+        """Внутренний помощник _active. Параметры: нет. Возвращает: результат."""
         return [r for r in self.rules if applicable(r, self.env_name)]
 
     def _random_other(self, action):
+        """Внутренний помощник _random_other. Параметры: action. Возвращает: результат."""
         if self.n_actions <= 1:
             return action
         choices = [a for a in range(self.n_actions) if a != action]
         return int(choices[int(self.rng.integers(0, len(choices)))])
 
     def _blocked(self, action: int, wall: int) -> bool:
+        """Внутренний помощник _blocked. Параметры: action, wall. Возвращает: bool."""
         if action == 0 and (wall & 4):
             return True
         if action == 1 and (wall & 2):
@@ -86,6 +94,7 @@ class RuleAgent(Agent):
         return False
 
     def act(self, obs):
+        """Функция act. Параметры: obs. Возвращает: результат."""
         action = int(self.base.act(obs))
         rules = self._active()
         if not rules:
@@ -126,10 +135,12 @@ class RuleAgent(Agent):
         return action
 
     def observe(self, reward: float) -> None:
+        """Функция observe. Параметры: reward. Возвращает: None."""
         self.last_action = self._pending
         self.last_reward = float(reward)
         limit = self.p["osc_break"]["eps"]
         self.zero_streak = self.zero_streak + 1 if abs(float(reward)) <= limit else 0
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         self.base.save(path)

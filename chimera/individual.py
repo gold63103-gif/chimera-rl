@@ -19,6 +19,7 @@ from .search import (Config, CountingEnv, EVAL, TRAIN, WeightedReward, make_env,
 
 
 def _finite(value):
+    """Внутренний помощник _finite. Параметры: value. Возвращает: результат."""
     if value is None:
         return None
     value = float(value)
@@ -30,6 +31,7 @@ class IndividualTrainer:
 
     def __init__(self, genome: dict, cfg: Config, env_name: str | None = None,
                  out: str = "checkpoints/individual.json", chunk_steps: int = 0):
+        """Внутренний помощник __init__. Параметры: genome, cfg, env_name, out, chunk_steps. Возвращает: результат."""
         self.genome = copy.deepcopy(genome)
         self.cfg = cfg
         self.env_name = env_name or cfg.env
@@ -41,14 +43,17 @@ class IndividualTrainer:
 
     @property
     def model_path(self) -> str:
+        """Функция model_path. Параметры: нет. Возвращает: str."""
         root, ext = os.path.splitext(self.out)
         return (root if ext else self.out) + ".model"
 
     def _model_exists(self) -> bool:
+        """Внутренний помощник _model_exists. Параметры: нет. Возвращает: bool."""
         candidates = (self.model_path, self.model_path + ".npz", self.model_path + ".pt")
         return any(os.path.exists(path) for path in candidates)
 
     def _make_env(self, max_steps: int | None = None):
+        """Внутренний помощник _make_env. Параметры: max_steps. Возвращает: результат."""
         env = make_env(self.env_name, int(max_steps or self.cfg.max_steps),
                        getattr(self.cfg, "obs_bins", 3))
         weights = tuple(getattr(self.cfg, "reward_weights", ()) or ())
@@ -61,6 +66,7 @@ class IndividualTrainer:
         return env
 
     def _build_or_load(self):
+        """Внутренний помощник _build_or_load. Параметры: нет. Возвращает: результат."""
         if self.agent is not None:
             return self.agent
         if self._model_exists():
@@ -77,6 +83,7 @@ class IndividualTrainer:
         return self.agent
 
     def _evaluate(self) -> dict:
+        """Внутренний помощник _evaluate. Параметры: нет. Возвращает: dict."""
         max_steps = int(self.cfg.max_steps)
         env = CountingEnv(self._make_env(max_steps))
         env.mode = EVAL
@@ -86,6 +93,7 @@ class IndividualTrainer:
                 "eval_steps": int(env.eval_steps)}
 
     def _write_state(self, metrics: dict, target: int, finished: bool) -> None:
+        """Внутренний помощник _write_state. Параметры: metrics, target, finished. Возвращает: None."""
         os.makedirs(os.path.dirname(self.out) or ".", exist_ok=True)
         payload = {
             "mode": "individual",
@@ -109,6 +117,7 @@ class IndividualTrainer:
             json.dump(payload, fh, ensure_ascii=False, indent=2, default=str)
 
     def _load_state(self) -> dict | None:
+        """Внутренний помощник _load_state. Параметры: нет. Возвращает: dict | None."""
         if not os.path.exists(self.out):
             return None
         with open(self.out, encoding="utf-8") as fh:
@@ -188,6 +197,7 @@ class IndividualTrainer:
 def train_individual(genome: dict, cfg: Config, env_name: str | None = None,
                      out: str = "checkpoints/individual.json", steps: int | None = None,
                      chunk_steps: int = 0, resume: bool = True) -> dict:
+    """Функция train_individual. Параметры: genome, cfg, env_name, out, steps, chunk_steps, resume. Возвращает: dict."""
     trainer = IndividualTrainer(genome, cfg, env_name=env_name, out=out,
                                 chunk_steps=chunk_steps)
     return trainer.train(steps=steps, resume=resume)

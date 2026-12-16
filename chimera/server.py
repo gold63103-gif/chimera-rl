@@ -49,12 +49,14 @@ fetch('/api/jobs').then(r => r.json()).then(d => {
 
 
 def clear_jobs() -> None:
+    """Функция clear_jobs. Параметры: нет. Возвращает: None."""
     with _LOCK:
         JOBS.clear()
         _THREADS.clear()
 
 
 def _next_job_id() -> str:
+    """Внутренний помощник _next_job_id. Параметры: нет. Возвращает: str."""
     global _COUNTER
     with _LOCK:
         _COUNTER += 1
@@ -62,6 +64,7 @@ def _next_job_id() -> str:
 
 
 def _default_run(cfg: Config, mode: str, rounds: int, steps_per_round: int) -> dict:
+    """Внутренний помощник _default_run. Параметры: cfg, mode, rounds, steps_per_round. Возвращает: dict."""
     if mode == "pbt":
         from .pbt import run_pbt
         return run_pbt(cfg, rounds=rounds, steps_per_round=steps_per_round,
@@ -83,6 +86,7 @@ def _default_run(cfg: Config, mode: str, rounds: int, steps_per_round: int) -> d
 
 
 def _job_summary(job: dict) -> dict:
+    """Внутренний помощник _job_summary. Параметры: job. Возвращает: dict."""
     summary = {
         "id": job.get("id"),
         "status": job.get("status"),
@@ -155,6 +159,7 @@ def submit_job(data: dict, mode: str | None = None, runner=None,
 
 def _run_job(job_id: str, cfg: Config, mode: str, rounds: int,
              steps_per_round: int, runner) -> None:
+    """Внутренний помощник _run_job. Параметры: job_id, cfg, mode, rounds, steps_per_round, runner. Возвращает: None."""
     job = JOBS[job_id]
     job["status"] = "running"
     job["started"] = time.time()
@@ -170,6 +175,7 @@ def _run_job(job_id: str, cfg: Config, mode: str, rounds: int,
 
 
 def wait_for_job(job_id: str, timeout: float = 60.0) -> dict:
+    """Функция wait_for_job. Параметры: job_id, timeout. Возвращает: dict."""
     thread = _THREADS.get(job_id)
     if thread is not None:
         thread.join(timeout=timeout)
@@ -177,9 +183,11 @@ def wait_for_job(job_id: str, timeout: float = 60.0) -> dict:
 
 
 class ApiHandler(BaseHTTPRequestHandler):
+    """Класс ApiHandler. Наследует: BaseHTTPRequestHandler."""
     server_version = "ChimeraAPI/" + __version__
 
     def _send_bytes(self, body: bytes, content_type: str, code: int = 200) -> None:
+        """Внутренний помощник _send_bytes. Параметры: body, content_type, code. Возвращает: None."""
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -187,15 +195,18 @@ class ApiHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_json(self, payload, code: int = 200) -> None:
+        """Внутренний помощник _send_json. Параметры: payload, code. Возвращает: None."""
         body = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
         self._send_bytes(body, "application/json; charset=utf-8", code)
 
     def _read_json(self) -> dict:
+        """Внутренний помощник _read_json. Параметры: нет. Возвращает: dict."""
         length = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(length) if length else b"{}"
         return json.loads(raw.decode("utf-8") or "{}")
 
     def do_GET(self) -> None:
+        """Функция do_GET. Параметры: нет. Возвращает: None."""
         parsed = urlparse(self.path)
         path = parsed.path
         if path in ("/", "/index.html"):
@@ -245,6 +256,7 @@ class ApiHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "неизвестный путь: %s" % path}, 404)
 
     def do_POST(self) -> None:
+        """Функция do_POST. Параметры: нет. Возвращает: None."""
         parsed = urlparse(self.path)
         path = parsed.path
         if path not in ("/api/run", "/api/jobs"):
@@ -269,16 +281,19 @@ class ApiHandler(BaseHTTPRequestHandler):
         self._send_json({"id": job["id"], "job": _job_summary(job)}, 202)
 
     def log_message(self, *args) -> None:
+        """Функция log_message. Параметры: *args. Возвращает: None."""
         pass
 
 
 def create_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
+    """Функция create_server. Параметры: host, port. Возвращает: ThreadingHTTPServer."""
     server = ThreadingHTTPServer((host, int(port)), ApiHandler)
     server.daemon_threads = True
     return server
 
 
 def serve_api(host: str = "127.0.0.1", port: int = 8765) -> None:
+    """Функция serve_api. Параметры: host, port. Возвращает: None."""
     server = create_server(host, port)
     actual_host, actual_port = server.server_address[0], server.server_address[1]
     print("Chimera API слушает http://%s:%d" % (actual_host, actual_port), flush=True)
@@ -291,6 +306,7 @@ def serve_api(host: str = "127.0.0.1", port: int = 8765) -> None:
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="HTTP API Chimera (stdlib http.server)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)

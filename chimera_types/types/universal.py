@@ -1,10 +1,14 @@
+"""Тип обучения universal: гибрид табличного и DQN."""
+
 import numpy as np
 
 from ..agents import DQNPlus
 
 
 class UniversalAgent:
+    """Класс UniversalAgent."""
     def __init__(self, env, params: dict):
+        """Внутренний помощник __init__. Параметры: env, params. Возвращает: результат."""
         p = dict(params or {})
         self.env = env
         self.n_actions = int(env.n_actions)
@@ -32,6 +36,7 @@ class UniversalAgent:
         )
 
     def _row(self, idx):
+        """Внутренний помощник _row. Параметры: idx. Возвращает: результат."""
         row = self.Q.get(idx)
         if row is None:
             row = np.full(self.n_actions, self.opt_init, dtype=np.float64)
@@ -39,6 +44,7 @@ class UniversalAgent:
         return row
 
     def _counts(self, idx):
+        """Внутренний помощник _counts. Параметры: idx. Возвращает: результат."""
         counts = self.N.get(idx)
         if counts is None:
             counts = np.zeros(self.n_actions, dtype=np.float64)
@@ -46,6 +52,7 @@ class UniversalAgent:
         return counts
 
     def _net_q(self, obs):
+        """Внутренний помощник _net_q. Параметры: obs. Возвращает: результат."""
         torch = getattr(self.net, "torch", None)
         net = getattr(self.net, "net", None)
         if torch is None or net is None:
@@ -58,6 +65,7 @@ class UniversalAgent:
             return None
 
     def _blend(self, idx, obs):
+        """Внутренний помощник _blend. Параметры: idx, obs. Возвращает: результат."""
         row = self.Q.get(idx)
         seen = float(self.N[idx].sum()) if idx in self.N else 0.0
         if row is None or seen <= 0.0:
@@ -74,12 +82,14 @@ class UniversalAgent:
         return weight * row + (1.0 - weight) * q_net
 
     def act(self, obs):
+        """Функция act. Параметры: obs. Возвращает: результат."""
         if not self.discrete:
             return int(self.net.act(obs))
         idx = int(self.obs_to_index(obs))
         return int(np.argmax(self._blend(idx, obs)))
 
     def _explore(self, idx, rng, eps):
+        """Внутренний помощник _explore. Параметры: idx, rng, eps. Возвращает: результат."""
         if rng.random() < eps:
             return int(rng.integers(0, self.n_actions))
         counts = self.N.get(idx)
@@ -91,6 +101,7 @@ class UniversalAgent:
         return int(np.argmax(self.Q[idx]))
 
     def _fit_table(self, env, steps, seed):
+        """Внутренний помощник _fit_table. Параметры: env, steps, seed. Возвращает: результат."""
         rng = np.random.default_rng(seed * 7 + 1)
         max_steps = int(getattr(env, "max_steps", 150))
         decay = max(1, int(steps * 0.6))
@@ -132,6 +143,7 @@ class UniversalAgent:
             episode += 1
 
     def fit(self, env, steps, seed):
+        """Функция fit. Параметры: env, steps, seed. Возвращает: результат."""
         steps = int(steps)
         if not self.discrete:
             self.net.fit(env, steps, seed)
@@ -144,6 +156,7 @@ class UniversalAgent:
             self.net.fit(env, rest, seed + 1)
 
     def save(self, path):
+        """Функция save. Параметры: path. Возвращает: результат."""
         if self.discrete and self.Q:
             payload = {"q_%d" % k: v for k, v in self.Q.items()}
             payload.update({"n_%d" % k: v for k, v in self.N.items()})
@@ -156,6 +169,7 @@ class UniversalAgent:
         self.net.save(path)
 
     def load(self, path):
+        """Функция load. Параметры: path. Возвращает: результат."""
         if self.discrete:
             import os
             try:
@@ -177,4 +191,5 @@ class UniversalAgent:
 
 
 def make(params: dict, env):
+    """Функция make. Параметры: params, env. Возвращает: результат."""
     return UniversalAgent(env, params)

@@ -39,4 +39,5 @@ def setup_logging(verbose: bool = False, quiet: bool = False, log_file: str = ""
 
 
 def get_logger(name: str = "chimera") -> logging.Logger:
+    """Функция get_logger. Параметры: name. Возвращает: logging.Logger."""
     return logging.getLogger(name)

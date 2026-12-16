@@ -36,18 +36,22 @@ def register_env(name: str, factory, overwrite: bool = False):
 
 
 def unregister_env(name: str) -> bool:
+    """Функция unregister_env. Параметры: name. Возвращает: bool."""
     return ENV_REGISTRY.pop(name, None) is not None
 
 
 def list_envs() -> list[str]:
+    """Функция list_envs. Параметры: нет. Возвращает: list[str]."""
     return sorted(ENV_REGISTRY)
 
 
 def has_env(name: str) -> bool:
+    """Функция has_env. Параметры: name. Возвращает: bool."""
     return name in ENV_REGISTRY
 
 
 def build_registered_env(name: str, max_steps: int = 150, obs_bins: int = 3):
+    """Функция build_registered_env. Параметры: name, max_steps, obs_bins. Возвращает: результат."""
     factory = ENV_REGISTRY[name]
     try:
         return factory(max_steps=max_steps, obs_bins=obs_bins)
@@ -76,10 +80,12 @@ def register_reward(name: str, weights=None, transform=None, description: str = 
 
 
 def unregister_reward(name: str) -> bool:
+    """Функция unregister_reward. Параметры: name. Возвращает: bool."""
     return REWARD_REGISTRY.pop(name, None) is not None
 
 
 def list_rewards() -> list[str]:
+    """Функция list_rewards. Параметры: нет. Возвращает: list[str]."""
     return sorted(REWARD_REGISTRY)
 
 
@@ -87,6 +93,7 @@ class RewardPluginEnv:
     """Прозрачная обёртка среды: применяет плагин награды к каждому шагу."""
 
     def __init__(self, env, spec: dict, name: str = ""):
+        """Внутренний помощник __init__. Параметры: env, spec, name. Возвращает: результат."""
         self.env = env
         self.spec = spec
         self.name = getattr(env, "name", name) or name
@@ -96,12 +103,15 @@ class RewardPluginEnv:
         self.continuous = getattr(env, "continuous", False)
 
     def reset(self, seed=None):
+        """Функция reset. Параметры: seed. Возвращает: результат."""
         return self.env.reset(seed)
 
     def obs_to_index(self, obs):
+        """Функция obs_to_index. Параметры: obs. Возвращает: результат."""
         return self.env.obs_to_index(obs)
 
     def step(self, action):
+        """Функция step. Параметры: action. Возвращает: результат."""
         from chimera_types.core import StepResult
         import numpy as np
 

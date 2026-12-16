@@ -15,6 +15,7 @@ PREFERRED_COLUMNS = [
 
 
 def _write_text(path: str, text: str) -> str:
+    """Внутренний помощник _write_text. Параметры: path, text. Возвращает: str."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
@@ -22,10 +23,12 @@ def _write_text(path: str, text: str) -> str:
 
 
 def _write_json(path: str, payload: Any) -> str:
+    """Внутренний помощник _write_json. Параметры: path, payload. Возвращает: str."""
     return _write_text(path, json.dumps(payload, ensure_ascii=False, indent=2, default=str) + "\n")
 
 
 def _columns(rows: list[dict]) -> list[str]:
+    """Внутренний помощник _columns. Параметры: rows. Возвращает: list[str]."""
     keys: list[str] = []
     seen: set[str] = set()
     for row in rows:
@@ -39,6 +42,7 @@ def _columns(rows: list[dict]) -> list[str]:
 
 
 def rows_to_csv_text(rows: Iterable[dict]) -> str:
+    """Функция rows_to_csv_text. Параметры: rows. Возвращает: str."""
     rows = [dict(row) for row in rows]
     if not rows:
         return ""
@@ -59,6 +63,7 @@ def rows_to_csv_text(rows: Iterable[dict]) -> str:
 
 
 def log_to_csv(rows: Iterable[dict], path: str) -> str:
+    """Функция log_to_csv. Параметры: rows, path. Возвращает: str."""
     return _write_text(path, rows_to_csv_text(rows))
 
 
@@ -94,6 +99,7 @@ def population_rows(result: dict) -> list[dict]:
 
 
 def result_summary(result: dict, mode: str = "") -> dict:
+    """Функция result_summary. Параметры: result, mode. Возвращает: dict."""
     best = result.get("best") or {}
     best_params = best.get("params") or {}
     return {
@@ -137,6 +143,7 @@ def export_checkpoint(path: str, out_dir: str = "") -> dict:
 
 
 def export_multiseed(summary: dict, out_dir: str) -> dict:
+    """Функция export_multiseed. Параметры: summary, out_dir. Возвращает: dict."""
     os.makedirs(out_dir, exist_ok=True)
     paths: dict[str, str] = {}
     paths["summary"] = _write_json(os.path.join(out_dir, "summary.json"),

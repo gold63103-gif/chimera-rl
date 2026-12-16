@@ -79,6 +79,7 @@ def performance_summary(result: dict, cap_steps: Any = 0) -> dict:
 
 
 def format_performance(summary: dict) -> str:
+    """Функция format_performance. Параметры: summary. Возвращает: str."""
     timing = summary.get("timing") or {}
     budget = summary.get("budget") or {}
     lines = ["Эффективность: особей %d, шагов %d, время %.3f с, скорость %.0f шагов/с"

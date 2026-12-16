@@ -4,12 +4,15 @@ import numpy as np
 
 
 def _torch():
+    """Внутренний помощник _torch. Параметры: нет. Возвращает: результат."""
     import torch
     return torch
 
 
 class ContinuousPPO:
+    """Класс ContinuousPPO."""
     def __init__(self, params: dict, env):
+        """Внутренний помощник __init__. Параметры: params, env. Возвращает: результат."""
         torch = _torch()
         from torch import nn
 
@@ -38,6 +41,7 @@ class ContinuousPPO:
         hidden = [int(h) for h in self.p["hidden"]]
 
         def build_actor():
+            """Функция build_actor. Параметры: нет. Возвращает: результат."""
             layers = []
             last = self.obs_dim
             for h in hidden:
@@ -62,6 +66,7 @@ class ContinuousPPO:
         self.to_device()
 
     def to_device(self) -> None:
+        """Функция to_device. Параметры: нет. Возвращает: None."""
         torch = self.torch
         self.body.to(self.device)
         self.mu.to(self.device)
@@ -69,6 +74,7 @@ class ContinuousPPO:
         self.critic.to(self.device)
 
     def _tensor(self, obs) -> "torch.Tensor":
+        """Внутренний помощник _tensor. Параметры: obs. Возвращает: 'torch.Tensor'."""
         arr = np.asarray(obs, dtype=np.float32).ravel()
         if arr.size < self.obs_dim:
             padded = np.zeros(self.obs_dim, dtype=np.float32)
@@ -77,6 +83,7 @@ class ContinuousPPO:
         return self.torch.as_tensor(arr, device=self.device).unsqueeze(0)
 
     def _dist(self, tensor):
+        """Внутренний помощник _dist. Параметры: tensor. Возвращает: результат."""
         torch = self.torch
         features = self.body(tensor)
         mu = self.mu(features)
@@ -84,6 +91,7 @@ class ContinuousPPO:
         return torch.distributions.Normal(mu, std)
 
     def act(self, obs):
+        """Функция act. Параметры: obs. Возвращает: результат."""
         torch = self.torch
         with torch.no_grad():
             dist = self._dist(self._tensor(obs))
@@ -95,6 +103,7 @@ class ContinuousPPO:
     training = True
 
     def fit(self, env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         torch = self.torch
         torch.manual_seed(int(seed))
         np.random.seed(int(seed) % (2 ** 32))
@@ -129,6 +138,7 @@ class ContinuousPPO:
             self._update(obs_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf)
 
     def _update(self, obs_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf) -> None:
+        """Внутренний помощник _update. Параметры: obs_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf. Возвращает: None."""
         torch = self.torch
         if not obs_buf:
             return
@@ -170,6 +180,7 @@ class ContinuousPPO:
                 self.opt.step()
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         self.torch.save({
             "body": self.body.state_dict(),
             "mu": self.mu.state_dict(),
@@ -179,6 +190,7 @@ class ContinuousPPO:
         }, path)
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         payload = self.torch.load(path, map_location="cpu", weights_only=False)
         self.body.load_state_dict(payload["body"])
         self.mu.load_state_dict(payload["mu"])
@@ -187,4 +199,5 @@ class ContinuousPPO:
 
 
 def make(params: dict, env):
+    """Функция make. Параметры: params, env. Возвращает: результат."""
     return ContinuousPPO(params, env)

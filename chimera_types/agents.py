@@ -1,4 +1,6 @@
-﻿import random
+"""Агенты обучения с подкреплением (табличные, DQN, PPO, гибрид)."""
+
+import random
 from typing import Any
 
 import numpy as np
@@ -7,6 +9,7 @@ from .core import Agent, Env
 
 
 def _load_npz(path: str):
+    """Внутренний помощник _load_npz. Параметры: path. Возвращает: результат."""
     try:
         return np.load(path, allow_pickle=False)
     except FileNotFoundError:
@@ -14,7 +17,9 @@ def _load_npz(path: str):
 
 
 class TabularAgent(Agent):
+    """Класс TabularAgent. Наследует: Agent."""
     def __init__(self, kind: str, params: dict, n_actions: int, obs_to_index):
+        """Внутренний помощник __init__. Параметры: kind, params, n_actions, obs_to_index. Возвращает: результат."""
         self.kind = kind
         self.p = params
         self.n_actions = n_actions
@@ -25,6 +30,7 @@ class TabularAgent(Agent):
         self.traj: list[tuple[int, int, float]] = []
 
     def _row(self, obs: Any, second: bool = False) -> np.ndarray:
+        """Внутренний помощник _row. Параметры: obs, second. Возвращает: np.ndarray."""
         idx = self.obs_to_index(obs)
         table = self.Q2 if second else self.Q
         if idx not in table:
@@ -32,6 +38,7 @@ class TabularAgent(Agent):
         return table[idx]
 
     def _act(self, obs: Any, rng: np.random.Generator, explore: bool) -> int:
+        """Внутренний помощник _act. Параметры: obs, rng, explore. Возвращает: int."""
         if explore and rng.random() < self.p["epsilon"]:
             return int(rng.integers(0, self.n_actions))
         if self.kind == "bandit":
@@ -39,11 +46,13 @@ class TabularAgent(Agent):
         return int(np.argmax(self._row(obs)))
 
     def act(self, obs: Any) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         rng = np.random.default_rng(0)
         return self._act(obs, rng, explore=False)
 
     def _learn(self, s: Any, a: int, r: float, s2: Any, done: bool,
                rng: np.random.Generator, a2: int | None) -> None:
+        """Внутренний помощник _learn. Параметры: s, a, r, s2, done, rng, a2. Возвращает: None."""
         gamma = self.p["gamma"]
         alpha = self.p["alpha"]
         if self.kind == "qlearn":
@@ -107,6 +116,7 @@ class TabularAgent(Agent):
             q[a] += alpha * (r - q[a])
 
     def fit(self, env: Env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         rng = np.random.default_rng(seed * 7 + 1)
         used = 0
         episode = 0
@@ -127,11 +137,13 @@ class TabularAgent(Agent):
             episode += 1
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         payload = {"q_%d" % k: v for k, v in self.Q.items()}
         payload.update({"q2_%d" % k: v for k, v in self.Q2.items()})
         np.savez(path, **payload)
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         data = _load_npz(path)
         self.Q = {}
         self.Q2 = {}
@@ -145,7 +157,9 @@ class TabularAgent(Agent):
 
 
 class DQNAgent(Agent):
+    """Класс DQNAgent. Наследует: Agent."""
     def __init__(self, obs_dim: int, n_actions: int, params: dict, index_fn=None):
+        """Внутренний помощник __init__. Параметры: obs_dim, n_actions, params, index_fn. Возвращает: результат."""
         import torch
         from torch import nn
 
@@ -167,6 +181,7 @@ class DQNAgent(Agent):
             "eps_decay": float(params.get("eps_decay", 0.5)),
         }
         def build():
+            """Функция build. Параметры: нет. Возвращает: результат."""
             layers = []
             last = obs_dim
             for h in self.p["hidden"]:
@@ -184,6 +199,7 @@ class DQNAgent(Agent):
         self.steps = 0
 
     def _encode(self, obs: Any) -> np.ndarray:
+        """Внутренний помощник _encode. Параметры: obs. Возвращает: np.ndarray."""
         if self.index_fn is not None:
             vec = np.zeros(self.obs_dim, dtype=np.float32)
             vec[int(self.index_fn(obs))] = 1.0
@@ -200,6 +216,7 @@ class DQNAgent(Agent):
         return arr
 
     def act(self, obs: Any) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         if random.random() < getattr(self, "_epsilon", 0.0):
             return random.randrange(self.n_actions)
         with self.torch.no_grad():
@@ -207,12 +224,14 @@ class DQNAgent(Agent):
             return int(self.torch.argmax(self.net(tensor), dim=1).item())
 
     def _remember(self, s: np.ndarray, a: int, r: float, s2: np.ndarray, done: bool) -> None:
+        """Внутренний помощник _remember. Параметры: s, a, r, s2, done. Возвращает: None."""
         self.buffer.append((s, a, r, s2, done))
         while len(self.buffer) > self.p["buffer"]:
             drop = max(1, len(self.buffer) // 10)
             del self.buffer[:drop]
 
     def _train_step(self) -> None:
+        """Внутренний помощник _train_step. Параметры: нет. Возвращает: None."""
         if len(self.buffer) < self.p["batch"]:
             return
         torch = self.torch
@@ -234,6 +253,7 @@ class DQNAgent(Agent):
             self.target.load_state_dict(self.net.state_dict())
 
     def fit(self, env: Env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         torch = self.torch
         torch.manual_seed(seed)
         random.seed(seed)
@@ -267,16 +287,20 @@ class DQNAgent(Agent):
         self._fits = getattr(self, "_fits", 0) + 1
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         self.torch.save(self.net.state_dict(), path)
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         state = self.torch.load(path, map_location="cpu", weights_only=True)
         self.net.load_state_dict(state)
         self.target.load_state_dict(state)
 
 
 class PPOAgent(Agent):
+    """Класс PPOAgent. Наследует: Agent."""
     def __init__(self, obs_dim: int, n_actions: int, params: dict, index_fn=None):
+        """Внутренний помощник __init__. Параметры: obs_dim, n_actions, params, index_fn. Возвращает: результат."""
         import torch
         from torch import nn
 
@@ -297,6 +321,7 @@ class PPOAgent(Agent):
         }
 
         def mlp(out_dim: int):
+            """Функция mlp. Параметры: out_dim. Возвращает: результат."""
             layers = []
             last = obs_dim
             for h in self.p["hidden"]:
@@ -313,6 +338,7 @@ class PPOAgent(Agent):
         )
 
     def _encode(self, obs: Any) -> np.ndarray:
+        """Внутренний помощник _encode. Параметры: obs. Возвращает: np.ndarray."""
         if self.index_fn is not None:
             vec = np.zeros(self.obs_dim, dtype=np.float32)
             vec[int(self.index_fn(obs))] = 1.0
@@ -325,12 +351,14 @@ class PPOAgent(Agent):
         return arr
 
     def act(self, obs: Any) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         torch = self.torch
         with torch.no_grad():
             logits = self.actor(torch.as_tensor(self._encode(obs)).unsqueeze(0))
             return int(torch.argmax(logits, dim=1).item())
 
     def _update(self, obs_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf) -> None:
+        """Внутренний помощник _update. Параметры: obs_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf. Возвращает: None."""
         torch = self.torch
         total = len(rew_buf)
         adv = np.zeros(total, dtype=np.float32)
@@ -370,6 +398,7 @@ class PPOAgent(Agent):
                 self.opt.step()
 
     def fit(self, env: Env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         torch = self.torch
         torch.manual_seed(seed)
         np.random.seed(seed % (2**32))
@@ -404,16 +433,20 @@ class PPOAgent(Agent):
             self._update(obs_buf, act_buf, logp_buf, rew_buf, done_buf, val_buf)
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         self.torch.save({"actor": self.actor.state_dict(), "critic": self.critic.state_dict()}, path)
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         state = self.torch.load(path, map_location="cpu", weights_only=True)
         self.actor.load_state_dict(state["actor"])
         self.critic.load_state_dict(state["critic"])
 
 
 class DQNPlus(Agent):
+    """Класс DQNPlus. Наследует: Agent."""
     def __init__(self, obs_dim: int, n_actions: int, params: dict, index_fn=None):
+        """Внутренний помощник __init__. Параметры: obs_dim, n_actions, params, index_fn. Возвращает: результат."""
         import torch
         from torch import nn
         from collections import deque
@@ -443,7 +476,9 @@ class DQNPlus(Agent):
         n_act = n_actions
 
         class Dueling(nn.Module):
+            """Класс Dueling. Наследует: nn.Module."""
             def __init__(self):
+                """Внутренний помощник __init__. Параметры: нет. Возвращает: результат."""
                 super().__init__()
                 layers = []
                 last = dim
@@ -455,6 +490,7 @@ class DQNPlus(Agent):
                 self.adv = nn.Linear(last, n_act)
 
             def forward(self, x):
+                """Функция forward. Параметры: x. Возвращает: результат."""
                 h = self.body(x)
                 value = self.value(h)
                 adv = self.adv(h)
@@ -472,6 +508,7 @@ class DQNPlus(Agent):
         self.queue = deque(maxlen=self.p["n_step"])
 
     def _encode(self, obs: Any) -> np.ndarray:
+        """Внутренний помощник _encode. Параметры: obs. Возвращает: np.ndarray."""
         if self.index_fn is not None:
             vec = np.zeros(self.obs_dim, dtype=np.float32)
             vec[int(self.index_fn(obs))] = 1.0
@@ -484,6 +521,7 @@ class DQNPlus(Agent):
         return arr
 
     def act(self, obs: Any) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         if random.random() < self._epsilon:
             return random.randrange(self.n_actions)
         torch = self.torch
@@ -492,6 +530,7 @@ class DQNPlus(Agent):
             return int(torch.argmax(self.net(tensor), dim=1).item())
 
     def _remember(self, s, a, r, s2, done, n: int = 1) -> None:
+        """Внутренний помощник _remember. Параметры: s, a, r, s2, done, n. Возвращает: None."""
         self.buffer.append((s, a, r, s2, done, int(n)))
         self.priorities.append(1.0)
         while len(self.buffer) > self.p["buffer"]:
@@ -500,6 +539,7 @@ class DQNPlus(Agent):
             del self.priorities[:drop]
 
     def _train_step(self) -> None:
+        """Внутренний помощник _train_step. Параметры: нет. Возвращает: None."""
         if len(self.buffer) < self.p["batch"]:
             return
         torch = self.torch
@@ -528,6 +568,7 @@ class DQNPlus(Agent):
             self.target.load_state_dict(self.net.state_dict())
 
     def fit(self, env: Env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         torch = self.torch
         torch.manual_seed(seed)
         np.random.seed(seed % (2**32))
@@ -574,16 +615,20 @@ class DQNPlus(Agent):
         self._fits = getattr(self, "_fits", 0) + 1
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         self.torch.save(self.net.state_dict(), path)
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         state = self.torch.load(path, map_location="cpu", weights_only=True)
         self.net.load_state_dict(state)
         self.target.load_state_dict(state)
 
 
 class HybridAgent(Agent):
+    """Класс HybridAgent. Наследует: Agent."""
     def __init__(self, env: Env, params: dict):
+        """Внутренний помощник __init__. Параметры: env, params. Возвращает: результат."""
         tab_params = {"epsilon": float(params.get("epsilon", 0.1)),
                       "alpha": float(params.get("alpha", 0.2)),
                       "gamma": float(params.get("gamma", 0.9))}
@@ -593,21 +638,25 @@ class HybridAgent(Agent):
         self.obs_to_index = env.obs_to_index
 
     def act(self, obs: Any) -> int:
+        """Функция act. Параметры: obs. Возвращает: int."""
         idx = self.obs_to_index(obs)
         if idx in self.sarsa.Q and np.any(self.sarsa.Q[idx] != 0):
             return self.sarsa.act(obs)
         return self.dqn.act(obs)
 
     def fit(self, env: Env, steps: int, seed: int) -> None:
+        """Функция fit. Параметры: env, steps, seed. Возвращает: None."""
         half = max(1, steps // 2)
         self.sarsa.fit(env, half, seed)
         self.dqn.fit(env, steps - half, seed + 1)
 
     def save(self, path: str) -> None:
+        """Функция save. Параметры: path. Возвращает: None."""
         self.dqn.save(path)
         np.savez(path + ".tab", **{"q_%d" % k: v for k, v in self.sarsa.Q.items()})
 
     def load(self, path: str) -> None:
+        """Функция load. Параметры: path. Возвращает: None."""
         self.dqn.load(path)
         try:
             data = _load_npz(path + ".tab")
@@ -620,6 +669,7 @@ class HybridAgent(Agent):
 
 
 def make_agent(genome: dict, env: Env) -> Agent:
+    """Функция make_agent. Параметры: genome, env. Возвращает: Agent."""
     kind = genome["type"]
     params = dict(genome.get("params", {}))
     obs_dim = int(getattr(env, "n_states", 0)) or 1

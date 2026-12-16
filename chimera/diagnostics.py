@@ -6,6 +6,7 @@ import sys
 
 
 def _module_info(name: str) -> dict:
+    """Внутренний помощник _module_info. Параметры: name. Возвращает: dict."""
     try:
         module = importlib.import_module(name)
         return {"installed": True, "version": str(getattr(module, "__version__", "unknown"))}
@@ -45,6 +46,7 @@ def collect_diagnostics() -> dict:
 
 
 def format_diagnostics(info: dict | None = None) -> str:
+    """Функция format_diagnostics. Параметры: info. Возвращает: str."""
     info = info or collect_diagnostics()
     lines = [
         "Chimera — диагностика окружения",

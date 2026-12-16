@@ -1,4 +1,4 @@
-﻿import gymnasium as gym
+import gymnasium as gym
 
 from chimera_types.agents import make_agent
 from chimera_types.envs import ForageEnv, GymEnvAdapter

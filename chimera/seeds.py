@@ -71,15 +71,18 @@ def aggregate_seed_results(per_seed: list[dict]) -> dict:
 
 
 def _config_with_seed(cfg: Config, seed: int) -> Config:
+    """Внутренний помощник _config_with_seed. Параметры: cfg, seed. Возвращает: Config."""
     return Config(**{**cfg.__dict__, "seed": int(seed)})
 
 
 def _clean_number(value):
+    """Внутренний помощник _clean_number. Параметры: value. Возвращает: результат."""
     value = float(value)
     return value if math.isfinite(value) else None
 
 
 def default_runner(cfg: Config, mode: str = "evolution") -> dict:
+    """Функция default_runner. Параметры: cfg, mode. Возвращает: dict."""
     if mode == "hyperband":
         from .hyperband import Hyperband
         return Hyperband(cfg).run()
@@ -109,6 +112,7 @@ def run_seeds(cfg: Config, seeds, mode: str = "evolution", runner=None) -> dict:
 
 
 def format_seed_summary(summary: dict) -> str:
+    """Функция format_seed_summary. Параметры: summary. Возвращает: str."""
     aggregate = summary.get("aggregate") or {}
     lines = ["Оценка по сидам (%s):" % summary.get("search_mode", "evolution"),
              "сид | лучшая оценка | шагов"]

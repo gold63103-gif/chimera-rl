@@ -6,6 +6,7 @@ import os
 
 
 def load_checkpoints(paths: list[str]) -> list[dict]:
+    """Функция load_checkpoints. Параметры: paths. Возвращает: list[dict]."""
     entries: list[dict] = []
     for path in paths:
         try:
@@ -25,6 +26,7 @@ def load_checkpoints(paths: list[str]) -> list[dict]:
 
 
 def summarize_checkpoint(entry: dict) -> dict:
+    """Функция summarize_checkpoint. Параметры: entry. Возвращает: dict."""
     data = entry["data"]
     best = data.get("best") if isinstance(data.get("best"), dict) else {}
     log = data.get("log") or []
@@ -53,6 +55,7 @@ def summarize_checkpoint(entry: dict) -> dict:
 
 
 def compare_checkpoints(paths: list[str]) -> dict:
+    """Функция compare_checkpoints. Параметры: paths. Возвращает: dict."""
     if not paths:
         raise ValueError("не передано ни одного чекпоинта")
     entries = load_checkpoints(paths)
@@ -66,6 +69,7 @@ def compare_checkpoints(paths: list[str]) -> dict:
 
 
 def format_compare(report: dict) -> str:
+    """Функция format_compare. Параметры: report. Возвращает: str."""
     lines = ["Сравнение чекпоинтов (%d):" % report.get("count", 0),
              "место | режим      | оценка | тип-лидер | файл"]
     ranks = {row["path"]: row.get("rank", "—") for row in report.get("ranking") or []}
@@ -85,6 +89,7 @@ def format_compare(report: dict) -> str:
 
 
 def compare_to_markdown(report: dict) -> str:
+    """Функция compare_to_markdown. Параметры: report. Возвращает: str."""
     lines = ["# Сравнение чекпоинтов Chimera", ""]
     ranks = {row["path"]: row.get("rank", "—") for row in report.get("ranking") or []}
     lines.append("| место | файл | режим | лучшая оценка | тип | лог, строк | шагов |")
@@ -110,6 +115,7 @@ def compare_to_markdown(report: dict) -> str:
 
 
 def write_report(path: str, text: str) -> str:
+    """Функция write_report. Параметры: path, text. Возвращает: str."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -117,6 +123,7 @@ def write_report(path: str, text: str) -> str:
 
 
 def main() -> None:
+    """Функция main. Параметры: нет. Возвращает: None."""
     ap = argparse.ArgumentParser(description="Сравнение JSON-чекпоинтов Chimera")
     ap.add_argument("checkpoints", nargs="+", help="пути к JSON-чекпоинтам")
     ap.add_argument("--md", default="", help="сохранить сравнение в markdown")

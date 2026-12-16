@@ -18,6 +18,7 @@ class ConfigValidationError(ConfigError, ValueError):
     """Ошибка валидации конфигурации: хранит список сообщений."""
 
     def __init__(self, errors: list[str]):
+        """Внутренний помощник __init__. Параметры: errors. Возвращает: результат."""
         self.errors = list(errors)
         ConfigError.__init__(self, "; ".join(self.errors) if self.errors
                              else "некорректная конфигурация",
@@ -25,6 +26,7 @@ class ConfigValidationError(ConfigError, ValueError):
 
 
 def _jsonable(value: Any) -> Any:
+    """Внутренний помощник _jsonable. Параметры: value. Возвращает: Any."""
     if isinstance(value, tuple):
         return [_jsonable(v) for v in value]
     if isinstance(value, list):
@@ -82,10 +84,12 @@ def validate_config(data: Any) -> dict:
 
 
 def _is_number(value: Any) -> bool:
+    """Внутренний помощник _is_number. Параметры: value. Возвращает: bool."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _check_field(key: str, value: Any, field_type: str, errors: list[str]) -> Any:
+    """Внутренний помощник _check_field. Параметры: key, value, field_type, errors. Возвращает: Any."""
     if key in ("env", "checkpoint_dir", "out_path", "cache_path", "ray_address",
                "worker_token", "worker_ca", "reward_plugin"):
         if not isinstance(value, str):

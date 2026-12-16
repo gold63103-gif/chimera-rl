@@ -1,3 +1,5 @@
+"""Игровые среды, включая ForageEnv и GymEnvAdapter."""
+
 import math
 from dataclasses import dataclass
 from typing import Any
@@ -9,6 +11,7 @@ from .core import StepResult
 
 @dataclass
 class ForageEnv:
+    """Класс ForageEnv."""
     size: int = 10
     max_steps: int = 150
     food_reward: float = 10.0
@@ -16,6 +19,7 @@ class ForageEnv:
     revisit_reward: float = -0.3
 
     def __post_init__(self):
+        """Внутренний помощник __post_init__. Параметры: нет. Возвращает: результат."""
         self.name = "forage"
         self.n_actions = 4
         self.n_states = 9 * 16
@@ -27,6 +31,7 @@ class ForageEnv:
         self.steps = 0
 
     def reset(self, seed: int | None = None) -> tuple[int, int, int]:
+        """Функция reset. Параметры: seed. Возвращает: tuple[int, int, int]."""
         self.rng = np.random.default_rng(0 if seed is None else seed)
         self.x = self.y = self.size // 2
         self.foods = []
@@ -37,6 +42,7 @@ class ForageEnv:
         return self._observe()
 
     def _spawn(self) -> None:
+        """Внутренний помощник _spawn. Параметры: нет. Возвращает: None."""
         for _ in range(60):
             x = int(self.rng.integers(0, self.size))
             y = int(self.rng.integers(0, self.size))
@@ -46,6 +52,7 @@ class ForageEnv:
             return
 
     def _observe(self) -> tuple[int, int, int]:
+        """Внутренний помощник _observe. Параметры: нет. Возвращает: tuple[int, int, int]."""
         if self.foods:
             best = min(self.foods, key=lambda f: abs(f[0] - self.x) + abs(f[1] - self.y))
             dx = int(np.sign(best[0] - self.x))
@@ -64,10 +71,12 @@ class ForageEnv:
         return int(dx), int(dy), int(wall)
 
     def obs_to_index(self, obs: Any) -> int:
+        """Функция obs_to_index. Параметры: obs. Возвращает: int."""
         dx, dy, wall = obs
         return int(wall) * 9 + (int(dx) + 1) * 3 + (int(dy) + 1)
 
     def step(self, action: int) -> StepResult:
+        """Функция step. Параметры: action. Возвращает: StepResult."""
         nx, ny = self.x, self.y
         if action == 0:
             ny -= 1
@@ -98,7 +107,9 @@ class ForageEnv:
 
 
 class GymEnvAdapter:
+    """Класс GymEnvAdapter."""
     def __init__(self, env: Any, max_steps: int = 500, obs_bins: int = 3):
+        """Внутренний помощник __init__. Параметры: env, max_steps, obs_bins. Возвращает: результат."""
         self.env = env
         self.max_steps = max_steps
         spec = getattr(env, "spec", None)
@@ -130,6 +141,7 @@ class GymEnvAdapter:
         self.last_obs = None
 
     def reset(self, seed: int | None = None) -> Any:
+        """Функция reset. Параметры: seed. Возвращает: Any."""
         out = self.env.reset(seed=seed)
         obs = out[0] if isinstance(out, tuple) else out
         self.steps = 0
@@ -137,6 +149,7 @@ class GymEnvAdapter:
         return self.last_obs
 
     def step(self, action: int) -> StepResult:
+        """Функция step. Параметры: action. Возвращает: StepResult."""
         out = self.env.step(action)
         if len(out) == 5:
             obs, reward, terminated, truncated, info = out
@@ -150,6 +163,7 @@ class GymEnvAdapter:
                           dict(info or {}))
 
     def obs_to_index(self, obs: Any) -> int:
+        """Функция obs_to_index. Параметры: obs. Возвращает: int."""
         if getattr(self, "discrete_index", False):
             return int(obs)
         arr = np.asarray(obs, dtype=np.float32).ravel()
