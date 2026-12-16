@@ -202,6 +202,8 @@ def main() -> None:
     ap.add_argument("--version", action="version", version="chimera-rl %s" % __version__)
     ap.add_argument("--list-recipes", action="store_true",
                     help="показать 100 встроенных рецептов экспериментов и выйти")
+    ap.add_argument("--list-recipes-v4", action="store_true",
+                    help="показать 1000 встроенных рецептов v4 и выйти")
     ap.add_argument("--recipe", default="",
                     help="применить встроенный рецепт эксперимента по имени (см. --list-recipes)")
     ap.add_argument("--doctor", action="store_true",
@@ -301,13 +303,25 @@ def main() -> None:
         from .recipes import format_recipe_table
         print(format_recipe_table())
         return
+    if args.list_recipes_v4:
+        from .recipes_v4 import format_recipe_table_v4
+        print(format_recipe_table_v4())
+        return
     if args.recipe:
-        from .recipes import apply_recipe_to_args
+        applied = False
         try:
+            from .recipes import apply_recipe_to_args
             apply_recipe_to_args(args, args.recipe)
-        except KeyError as exc:
-            print("ошибка --recipe: %s" % (exc.args[0] if exc.args else exc), file=sys.stderr)
-            raise SystemExit(2)
+            applied = True
+        except KeyError:
+            pass
+        if not applied:
+            from .recipes_v4 import apply_recipe_v4_to_args
+            try:
+                apply_recipe_v4_to_args(args, args.recipe)
+            except KeyError as exc:
+                print("ошибка --recipe: %s" % (exc.args[0] if exc.args else exc), file=sys.stderr)
+                raise SystemExit(2)
     try:
         logger = setup_logging(verbose=args.verbose, quiet=args.quiet,
                                log_file=args.log_file)
